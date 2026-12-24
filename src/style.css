@@ -214,8 +214,13 @@ input {
   background: transparent;
   width: 100%;
   display: block;
-  height: 54px;
-  padding: 0 18px;
+  min-width: 0;
+  margin: 0;
+  /* Safari on iPhone pins the date to the top of a fixed height, so let padding center it. */
+  appearance: none;
+  height: auto;
+  line-height: 26px;
+  padding: 14px 18px;
   text-align: left;
 }
 input::-webkit-calendar-picker-indicator {
@@ -226,6 +231,8 @@ input::-webkit-calendar-picker-indicator {
 }
 input::-webkit-date-and-time-value {
   text-align: left;
+  margin: 0;
+  min-height: 26px;
 }
 input::-webkit-datetime-edit-fields-wrapper {
   padding: 0;
@@ -240,13 +247,13 @@ input::-webkit-datetime-edit-text {
   transform: translateY(-50%);
 }
 input[type='date'] {
-  text-transform: lowercase;
   font-variant-numeric: tabular-nums;
 }
 input[type='date']:invalid {
+  text-transform: lowercase;
   color: #c5bbd3;
 }
-input::-webkit-datetime-edit {
+input:invalid::-webkit-datetime-edit {
   text-transform: lowercase;
 }
 .calendar {
@@ -316,46 +323,27 @@ button:disabled {
 }
 .viewer {
   outline: 0;
-  width: min(93vw, 420px, max(268px, calc((100svh - 198px) * 0.5625)));
+  width: min(93vw, 420px, max(268px, calc((100svh - 194px) * 0.5625)));
 }
-.toolbar,
-.actions,
-.tabs {
-  display: flex;
-  align-items: center;
-}
-.toolbar {
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-.toolbar button {
+.edit {
   clip-path: none;
   background: none;
   padding: 0 4px;
   font-size: 19px;
   min-height: 42px;
 }
-.toolbar button::before {
+.edit::before {
   display: none;
 }
-.toolbar button:hover,
-.toolbar button:focus-visible {
+.edit:hover,
+.edit:focus-visible {
+  background: none;
   color: var(--gold);
   text-decoration: underline;
 }
 .back {
   transform: scaleX(-1);
   width: 15px;
-}
-.tabs {
-  gap: 12px;
-}
-.tabs button {
-  color: #c3bed3;
-}
-.tabs button[aria-pressed='true'] {
-  color: var(--gold);
-  box-shadow: inset 0 -2px;
 }
 .sheet {
   width: 100%;
@@ -367,19 +355,86 @@ button:disabled {
   width: 100%;
   height: auto;
 }
-.actions {
+.controls {
+  display: flex;
   gap: 8px;
-  margin-top: 15px;
+  margin-top: 14px;
 }
-.actions button {
+.square {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+}
+.icon {
+  width: 32px;
+  height: 32px;
+}
+.spin {
+  animation: spin 0.6s steps(8);
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dot {
+  animation: dot 1s steps(4) infinite;
+}
+@keyframes dot {
+  to {
+    opacity: 0.15;
+  }
+}
+.ready {
+  animation: ready 1s steps(2) infinite;
+}
+@keyframes ready {
+  to {
+    filter: brightness(1.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .ready {
+    animation: none;
+  }
+}
+.tabs {
   flex: 1;
+  display: flex;
+  min-width: 0;
 }
-.actions .gold {
-  flex: 2;
+.tabs button {
+  flex: 1;
+  height: 56px;
+  padding: 0;
+  font-size: 22px;
+  color: #c3bed3;
+}
+.tabs button + button {
+  margin-left: -2px;
+}
+.tabs button[aria-pressed='true'] {
+  color: #ffe6ad;
+  background: var(--gold);
+  z-index: 1;
+}
+.tabs button[aria-pressed='true']::before {
+  background: #43265a;
+}
+.source {
+  margin-top: 12px;
+  font:
+    15px/1 Alagard,
+    Georgia,
+    serif;
+  color: #ffffff70;
+  text-shadow: none;
 }
 .notice {
-  min-height: 43px;
-  padding-top: 7px;
+  min-height: 28px;
+  padding-top: 3px;
 }
 p {
   margin: 0;
@@ -391,7 +446,8 @@ p {
   color: white;
 }
 .notice p {
-  padding: 4px;
+  margin: 0;
+  padding: 3px;
 }
 p[role='alert'] {
   color: #ffbcad;
@@ -409,6 +465,9 @@ p[role='alert'] {
     width: 104px;
     height: 56px;
   }
+  .tabs button {
+    font-size: 20px;
+  }
   .divider {
     margin: 20px auto 27px;
   }
@@ -417,10 +476,6 @@ p[role='alert'] {
   }
   .results {
     padding: 10px 0;
-  }
-  .actions button {
-    font-size: 18px;
-    padding-inline: 9px;
   }
 }
 @media (max-height: 690px) {
@@ -445,7 +500,7 @@ p[role='alert'] {
     height: 48px;
   }
   input {
-    height: 45px;
+    padding-block: 10px;
   }
 }
 

@@ -5,9 +5,9 @@ import { drawVideo } from '../src/render.ts'
 import { compileCurve, type Knot } from '../src/curve.ts'
 import { dayNumber } from '../src/astro.ts'
 
-async function enter(page: Page) {
+async function enter(page: Page, path = '/') {
   await page.clock.setFixedTime(new Date('2025-07-02T14:00:00Z'))
-  await page.goto('/')
+  await page.goto(path)
   await page.getByLabel('When were you born?').fill('2004-01-01')
   await page.getByRole('button', { name: 'Show' }).click()
 }
@@ -18,9 +18,9 @@ test('accepts a birthday, exports a local PNG and edits the date', async ({ page
   await enter(page)
   const slide = page.locator('.sheet canvas')
   await expect(slide).toHaveAttribute('aria-label', /Earth 21.5 orbits/)
-  const save = page.getByText('Save PNG')
+  await expect(page.getByText('Real data from NASA')).toBeVisible()
   const download = page.waitForEvent('download')
-  await save.click()
+  await page.getByRole('button', { name: 'Share image' }).click()
   const file = await download
   const image = readFileSync(await file.path())
   expect(file.suggestedFilename()).toBe('orbitday.png')
@@ -41,28 +41,72 @@ test('motion controls and server failure retain the stats and expose retry', asy
   )
   await enter(page)
   await page.keyboard.press('ArrowRight')
-  await page.getByText('Play', { exact: true }).click()
-  await page.getByText('Pause', { exact: true }).click()
-  await page.getByText('Create MP4').click()
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+  const slide = page.locator('.sheet canvas')
+  const frame = () => slide.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+  const first = await frame()
+  await page.getByRole('button', { name: 'Replay' }).click()
+  await expect.poll(frame).not.toBe(first)
+  await slide.click()
+  const paused = await frame()
+  await page.waitForTimeout(300)
+  expect(await frame()).toBe(paused)
+  await page.getByRole('button', { name: 'Share video' }).click()
   await expect(page.getByRole('alert')).toContainText('VIDEO_ENCODE')
-  await expect(page.getByText('Retry')).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Share video' })).toBeEnabled()
   await page.keyboard.press('ArrowLeft')
-  await expect(page.getByText('Save PNG')).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Share image' })).toBeEnabled()
+})
+
+test('asks for one more tap when the browser blocks a late share sheet', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shared: string[] = []
+    let blocked = true
+    Object.assign(window, { shared })
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async ({ files }: { files: File[] }) => {
+        if (files[0].type === 'video/mp4' && blocked) {
+          blocked = false
+          throw new DOMException('', 'NotAllowedError')
+        }
+        shared.push(files[0].name)
+      },
+    })
+  })
+  let renders = 0
+  await page.route('**/api/video', (route) => {
+    renders++
+    return route.fulfill({ contentType: 'video/mp4', body: 'video' })
+  })
+  await enter(page)
+  await page.getByRole('button', { name: 'Share image' }).click()
+  await page.getByText('Motion', { exact: true }).click()
+  const share = page.getByRole('button', { name: 'Share video' })
+  await share.click()
+  await expect(page.getByText('Tap share again')).toBeVisible()
+  await share.click()
+  await expect(page.getByText('Tap share again')).toBeHidden()
+  expect(await page.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual([
+    'orbitday.png',
+    'orbitday.mp4',
+  ])
+  expect(renders).toBe(1)
 })
 
 test('encode and download a real MP4 with the same timeline as the preview', async ({
   page,
   request,
 }) => {
-  await enter(page)
+  await enter(page, '/?curve')
   await page.getByText('Motion').click()
-  await expect(page.getByText('Pause')).toBeVisible()
   await page.setViewportSize({ width: 1200, height: 840 })
   await page.getByLabel('Speed', { exact: true }).fill('1.25')
   await page.getByLabel('Speed', { exact: true }).press('Tab')
   const pending = page.waitForResponse('**/api/video')
-  await page.getByText('Create MP4').click()
-  await expect(page.getByText('Rendering...')).toBeVisible()
+  const download = page.waitForEvent('download', { timeout: 60_000 })
+  await page.getByRole('button', { name: 'Share video' }).click()
+  await expect(page.getByText('Making your video...')).toBeVisible()
   const busy = await request.post('/api/video', {
     data: { birth: '2004-01-01', end: '2025-07-02' },
   })
@@ -73,8 +117,6 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
   expect(points[1][1]).toBe(1.25)
   const timing = compileCurve(points)
   expect(response.headers()['cache-control']).toBe('no-store')
-  const download = page.waitForEvent('download')
-  await page.getByText('Save MP4').click()
   const file = await download
   const path = await file.path()
   expect(file.suggestedFilename()).toBe('orbitday.mp4')
@@ -120,14 +162,12 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
     for (let i = 0; i < expected.length; i++) error += Math.abs(decoded[i] - expected[i])
     expect(error / expected.length).toBeLessThan(3)
   }
-  await expect(page.getByText('Replay', { exact: true })).toBeVisible({ timeout: 22000 })
-  await page.getByText('Reset').click()
-  await expect(page.getByText('Create MP4')).toBeVisible()
+  await expect(page.locator('aside output')).toHaveText('20.0s', { timeout: 22000 })
 })
 
 test('desktop speed control adds, drags, scrubs, replays and resets points', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await enter(page)
+  await enter(page, '/?curve')
   await page.getByText('Motion').click()
   const editor = page.getByRole('complementary', { name: 'Speed curve' })
   await expect(editor).toBeHidden()
@@ -148,8 +188,8 @@ test('desktop speed control adds, drags, scrubs, replays and resets points', asy
   await page.getByLabel('Seek animation').fill('8')
   await expect(editor.locator('output')).toHaveText('8.0s')
   await editor.getByText('Replay from start').click()
-  await expect(page.getByText('Pause')).toBeVisible()
-  await page.getByText('Pause').click()
+  await expect(editor.locator('output')).not.toHaveText('8.0s')
+  await page.locator('.sheet canvas').click()
   await editor.getByText('Remove').click()
   await expect(point).toHaveCount(8)
   await point.nth(2).focus()

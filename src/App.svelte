@@ -3,6 +3,7 @@
   import { dayNumber, names, today } from './astro.ts'
   import { drawStill, drawVideo, exportPng, height, orbitText, paint, width } from './render.ts'
   import { corner, cornerSize } from './corner.ts'
+  import { icons } from './icons.ts'
   import { mountSky } from './sky.ts'
   import CurveEditor from './CurveEditor.svelte'
   import { compileCurve, defaultCurve, duration, type Knot } from './curve.ts'
@@ -14,7 +15,7 @@
     VIDEO_INVALID: 'Check your birth date.',
     VIDEO_NETWORK: 'Couldn’t reach the server. Check your connection.',
     PNG_FAILED: 'Couldn’t create the image. Try again.',
-    SHARE_FAILED: 'Couldn’t share. Try saving the file.',
+    SHARE_FAILED: 'Couldn’t share. Try again.',
   }
   let sky: HTMLCanvasElement
   let canvas = $state<HTMLCanvasElement>()!
@@ -28,8 +29,11 @@
   let endDay = $derived(dayNumber(end))
   let still = $state.raw<File>()
   let movie = $state.raw<File>()
-  let file = $derived(slide === 'still' ? still : movie)
-  let shareable = $derived(!!file && navigator.canShare?.({ files: [file] }))
+  // Set when the browser wants a fresh tap before it opens the share sheet.
+  let ready = $state(false)
+  let spins = $state(0)
+  // The speed curve editor stays out of the public site. Open it with ?curve.
+  const editor = new URLSearchParams(location.search).has('curve')
   let failure = $state<keyof typeof errors>()
   let rendering = $state(false)
   let playing = $state(false)
@@ -65,6 +69,7 @@
     request = undefined
     rendering = false
     movie = undefined
+    ready = false
     failure = undefined
   }
 
@@ -81,7 +86,9 @@
     draw()
   }
 
-  function replay() {
+  async function replay() {
+    spins++
+    if (slide !== 'video') await show('video')
     seek(0)
     play()
   }
@@ -101,6 +108,12 @@
       }
     }
     frame = requestAnimationFrame(advance)
+  }
+
+  function toggle() {
+    if (slide !== 'video') return
+    if (playing) pause()
+    else play()
   }
 
   async function show(next: 'still' | 'video') {
@@ -192,8 +205,7 @@
     }
   }
 
-  function save() {
-    if (!file) return
+  function save(file: File) {
     const url = URL.createObjectURL(file)
     const link = document.createElement('a')
     link.download = file.name
@@ -202,13 +214,23 @@
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
   }
 
-  async function share() {
-    if (!file) return
+  // Open the share sheet, or download where files can't be shared.
+  async function send() {
+    const from = slide
+    if (from === 'still' && !still) return show('still')
+    if (from === 'video' && !movie) await makeMovie()
+    const file = from === 'still' ? still : movie
+    if (!file || slide !== from) return
     failure = undefined
+    ready = false
+    if (!navigator.canShare?.({ files: [file] })) return save(file)
     try {
       await navigator.share({ files: [file] })
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) failure = 'SHARE_FAILED'
+      const reason = error instanceof DOMException ? error.name : ''
+      // Rendering can outlast the tap that started it, so ask for one more.
+      if (reason === 'NotAllowedError' && from === 'video') ready = true
+      else if (reason !== 'AbortError') failure = 'SHARE_FAILED'
     }
   }
 
@@ -235,6 +257,10 @@
     if (e.key === 'Escape') void edit()
     if (e.key === 'ArrowLeft') void show('still')
     if (e.key === 'ArrowRight') void show('video')
+    if (e.key === ' ' && !(e.target instanceof Element && e.target.closest('button'))) {
+      e.preventDefault()
+      toggle()
+    }
   }}
 />
 <svelte:document
@@ -259,7 +285,7 @@
     </svg>
   {/each}
 </div>
-<main class={{ results: slide !== 'form', editing: slide === 'video' }}>
+<main class={{ results: slide !== 'form', editing: editor && slide === 'video' }}>
   {#if slide === 'form'}
     <div class="intro">
       <div class="emblem" aria-hidden="true">
@@ -302,17 +328,14 @@
     </a>
   {:else}
     <section class="viewer" tabindex="-1" bind:this={result} aria-label="Your orbits">
-      <div class="toolbar">
-        <button class="edit" onclick={edit}>{@render arrow(true)} Edit date</button>
-        <div class="tabs">
-          <button aria-pressed={slide === 'still'} onclick={() => show('still')}>Stats</button>
-          <button aria-pressed={slide === 'video'} onclick={() => show('video')}>Motion</button>
-        </div>
-      </div>
+      <button class="edit" onclick={edit}>{@render arrow(true)} Edit date</button>
+      <!-- Tap the animation to pause it. The space bar does the same. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <div
         class="sheet"
         ontouchstart={(e) => (touch = e.touches[0])}
         ontouchend={swipe}
+        onclick={toggle}
         role="group"
         aria-label="Slide"
       >
@@ -326,34 +349,57 @@
             : 'The eight planets orbiting the Sun from birth to today.'}
         ></canvas>
       </div>
-      <div class="actions">
-        {#if slide === 'video'}
-          <button class="play" onclick={() => (playing ? pause() : play())}>
-            {playing ? 'Pause' : finished ? 'Replay' : 'Play'}
-          </button>
-        {/if}
-        {#if slide === 'video' && !movie}
-          <button class="gold" disabled={rendering} onclick={makeMovie}>
-            {rendering ? 'Rendering...' : failure ? 'Retry' : 'Create MP4'}
-          </button>
-        {:else if slide === 'still' && failure === 'PNG_FAILED'}
-          <button class="gold" onclick={() => show('still')}>Retry</button>
-        {:else}
-          <button class="gold" disabled={!file} onclick={save}>
-            Save {slide === 'still' ? 'PNG' : 'MP4'}
-          </button>
-          {#if shareable}<button onclick={share}>Share</button>{/if}
-        {/if}
+      <div class="controls">
+        <button class="square" aria-label="Replay" title="Replay" onclick={replay}>
+          {#key spins}
+            <svg class={{ icon: true, spin: spins > 0 }} aria-hidden="true" viewBox="0 0 16 16">
+              <path fill="currentColor" d={icons.replay} />
+            </svg>
+          {/key}
+        </button>
+        <div class="tabs">
+          <button aria-pressed={slide === 'still'} onclick={() => show('still')}>Stats</button>
+          <button aria-pressed={slide === 'video'} onclick={() => show('video')}>Motion</button>
+        </div>
+        <button
+          class={{ square: true, gold: true, ready }}
+          aria-label={slide === 'still' ? 'Share image' : 'Share video'}
+          title="Share"
+          aria-busy={rendering}
+          disabled={rendering && slide === 'video'}
+          onclick={send}
+        >
+          <svg class="icon" aria-hidden="true" viewBox="0 0 16 16">
+            {#if rendering && slide === 'video'}
+              {#each [[7, 0], [12, 2], [14, 7], [12, 12], [7, 14], [2, 12], [0, 7], [2, 2]] as [x, y], i}
+                <rect
+                  class="dot"
+                  {x}
+                  {y}
+                  width="2"
+                  height="2"
+                  fill="currentColor"
+                  style:animation-delay="{i / 8 - 1}s"
+                />
+              {/each}
+            {:else}
+              <path fill="currentColor" d={icons.share} />
+            {/if}
+          </svg>
+        </button>
       </div>
+      <p class="source">Real data from NASA</p>
       <div class="notice" aria-live="polite">
         {#if failure && (slide === 'video' || !failure.startsWith('VIDEO_'))}
           <p role="alert">{errors[failure]} <small>{failure}</small></p>
-        {:else if slide === 'video' && !movie}
-          <p>Video export sends the dates to our server. We don’t save them.</p>
+        {:else if slide === 'video' && rendering}
+          <p>Making your video...</p>
+        {:else if slide === 'video' && ready}
+          <p>Your video is ready. Tap share again.</p>
         {/if}
       </div>
     </section>
-    {#if slide === 'video'}
+    {#if editor && slide === 'video'}
       <CurveEditor {points} {time} change={changeCurve} {replay} {seek} />
     {/if}
   {/if}
