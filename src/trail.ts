@@ -54,6 +54,26 @@ function makeOrbit(radius: number, cx: number, cy: number, seed: number) {
 
 export type Plot = (x: number, y: number, ink: number, alpha: number, glow: number) => void
 
+export function trailPixel(
+  index: number,
+  x: number,
+  y: number,
+  life: number,
+  offset: number,
+  wave: number,
+  g: number,
+  plot: Plot,
+) {
+  // The line wobbles a little more as it ages and thins to a single pixel.
+  const distance = Math.abs(offset - wave * (1.4 - 0.7 * life))
+  if (distance > 0.52 + 1.05 * life * life) return
+  // Past the middle the line breaks up, and the gaps move with every drawing.
+  if (life < 0.55 && g > 0.12 + 1.6 * life) return
+  const shade = life + (g - 0.5) * 0.42 + (distance < 0.5 ? 0.08 : -0.14)
+  const tone = shade > 0.84 ? 0 : shade > 0.5 ? 1 : shade > 0.24 ? 2 : 3
+  plot(x, y, ramps[index][tone], 0.45 + 0.55 * life, 0.75 * life)
+}
+
 export function makeTrails(radii: number[], cx: number, cy: number) {
   const orbits = radii.map((radius, i) => makeOrbit(radius, cx, cy, 311 + i * 97))
   /** Draw the arc a planet just traveled, ending `length` radians behind `now`. */
@@ -67,15 +87,7 @@ export function makeTrails(radii: number[], cx: number, cy: number) {
       const behind = (phase - angle + 2 * tau) % tau
       if (behind >= length) continue
       const life = 1 - behind / length
-      // The line wobbles a little more as it ages and thins to a single pixel.
-      const distance = Math.abs(offset - wave[drawing] * (1.4 - 0.7 * life))
-      if (distance > 0.52 + 1.05 * life * life) continue
-      // Past the middle the line breaks up, and the gaps move with every drawing.
-      const g = grain[drawing]
-      if (life < 0.55 && g > 0.12 + 1.6 * life) continue
-      const shade = life + (g - 0.5) * 0.42 + (distance < 0.5 ? 0.08 : -0.14)
-      const tone = shade > 0.84 ? 0 : shade > 0.5 ? 1 : shade > 0.24 ? 2 : 3
-      plot(x, y, ramp[tone], 0.45 + 0.55 * life, 0.75 * life)
+      trailPixel(index, x, y, life, offset, wave[drawing], grain[drawing], plot)
     }
     for (const { x, y, angle, phase: offset, rate, big } of glints) {
       const behind = (phase - angle + 2 * tau) % tau

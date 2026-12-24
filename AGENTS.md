@@ -4,13 +4,13 @@
 
 **Live at https://orbitday.andresmakes.net.** The owner approved implementation and release on 24 December 2026. This is a Svelte + Vite site with a TypeScript pixel renderer shared between Canvas and a Node.js/FFmpeg video endpoint. It runs as one container on Tommy behind HTTPS. See [PLAN.md](PLAN.md) for the agreed experience. Update and rollback steps live in the local Tommy project.
 
-Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (49 tests), `npm run build` and `npm run test:e2e` (5 tests) passed. Start with `npm start` after building. GitHub Actions also passed WebKit and an MP4 export from the Docker image. The public site passed PNG and MP4 downloads in a phone-sized Chromium window. The owner opened both slides on an iPhone in Safari. Next up are checking the centered date field, the video share sheet and Instagram import on that phone.
+**Live from `artistic-direction` at `099f29d`.** Motion uses a local worker with one frame in flight. The owner confirmed smooth iPhone playback. Instagram Story imports from Photos look correct, while direct sharing on iPhone looks washed out. The live MP4 has consistent limited-range SDR Rec. 709 tags.
 
-**Live from `artistic-direction` at `099f29d`.** Motion runs in a local worker with one frame in flight. Planet surfaces rotate under fixed silhouettes. Both slides include the NASA credit and use Earth orbits. Type check, sprite export, 56 unit tests, build and six e2e tests in Chromium and WebKit passed. WebKit needed a retry with the download wait aligned to the 95 s client timeout. The 13-second release passed CI and a private MP4 export on Tommy in 8.5 seconds. Public PNG and MP4 downloads passed in phone-sized Chromium. Verify playback and sharing on physical iPhone Safari.
+**Approved for phone testing.** Stats has a tapered Earth trail and centered leader dots. Both Suns use textured pixel art without rays. Native MP4 preparation starts on Motion. Use `?fullrange` to compare direct Instagram sharing against the normal limited-range file. Verify the native sheet and Story colors on a physical iPhone before changing the default. Local type check, sprite check, 59 unit tests, build, six Chromium tests including MP4 and three targeted WebKit tests passed. The share sheet was simulated.
 
 ## Product contract
 
-Ask only for a birthday. Return exactly two shareable 9:16 results with “Since I was born…” at the top. Both run through today, including fractional years. At 21½, show 21.5 Earth orbits on A and finish at 21.5 Earth orbits on B.
+Ask only for a birthday. Return exactly two shareable 9:16 results with “In my lifetime…” at the top. Both run through today, including fractional years. At 21½, show 21.5 Earth orbits on A and finish at 21.5 Earth orbits on B.
 
 - **A · Still.** Large Earth orbit total. Seven smaller rows, each with the planet's original pixel sprite, planet name and orbit count. Keep these in a single list.
 - **B · Animation.** Earth orbits accumulating at the top. All eight sprites orbit the Sun from above. Each long pixel trail uses a distinct color ramp drawn from its planet, then breaks up and flickers at the end. Leave untraveled arcs blank. Keep the tail visible through the slowdown and stop. Only trace the arc traveled since birth. Use the shared 13-second speed curve with a gentle start. The curve editor is hidden on the public site and opens on desktop with `?curve`. Use the edited curve for all exports. End on the result.
@@ -21,7 +21,7 @@ Keep the shared files free of user names, birth dates, controls and branding. Be
 
 - Author pixel grids individually. Commit editable sources, palette and lossless exports. No image generation or automatic pixelation. Check the same icons on both slides at phone size.
 - One elapsed interval drives the stats, positions and counter. Test both endpoints, speed, trails, rounding and decoded frames. Keep scientific references in the project documentation.
-- Keep preview and PNG local. The Node service runs FFmpeg only on explicit video export. The owner removed the on-page note about sending dates to the server. Keep dates out of logs, URLs, filenames and metadata. Clear temporary data after each job.
+- Keep preview and PNG local. On devices with native MP4 sharing, opening Motion starts the server export so Share can open immediately once ready. Download-only devices start encoding on Share. The owner removed the on-page note about sending dates to the server. Keep dates out of logs, URLs, filenames and metadata. Clear temporary data after each job.
 - Use stable error codes from [PLAN.md](PLAN.md) and keep preview, PNG and retry available after video failure. Verify the save and share flow on a phone with synthetic dates. Record any physical device checks still pending.
 
 ## Keeping this file current
@@ -49,3 +49,5 @@ Keep the shared files free of user names, birth dates, controls and branding. Be
 - 2026-12-24 — Owner requested smoother mobile Safari playback, rotating planet surfaces, fewer trail glints, a brief finale, Earth orbits on both slides, a smaller embedded NASA credit, and a Sun edge, Earth orbit band and dotted leaders on Stats. This supersedes the sprite boil and external credit.
 - 2026-12-24 — Owner shortened Motion to 13 seconds with the same proportional speed curve and requested a brighter, longer final gleam. Each planet shines for 1.4 seconds.
 - 2026-12-24 — Owner approved deployment for phone testing. Released `099f29d` on Tommy. Previous image `1a38751` retained for rollback.
+- 2026-12-24 — Owner confirmed smooth iPhone playback and approved video preparation on opening Motion for native file sharing. Stats remains local. Updated the equatorial trail, Sun texture and dotted leaders. Compare native Story imports with and without `?fullrange` on an iPhone before changing the default range.
+- 2026-12-24 — Owner approved deployment of both color ranges with the standard range as default. Aligned the Stats orbit to the sky grid, cropped the Sun farther, used Alagard periods, brightened both totals and chose “In my lifetime…” as the heading.

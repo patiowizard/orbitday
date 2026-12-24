@@ -58,39 +58,49 @@ test('motion controls and server failure retain the stats and expose retry', asy
   await expect(page.getByRole('button', { name: 'Share image' })).toBeEnabled()
 })
 
-test('asks for one more tap when the browser blocks a late share sheet', async ({ page }) => {
+test('prepares one MP4 on Motion and shares directly on the first enabled tap', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const shared: string[] = []
-    let blocked = true
     Object.assign(window, { shared })
     Object.assign(navigator, {
       canShare: () => true,
       share: async ({ files }: { files: File[] }) => {
-        if (files[0].type === 'video/mp4' && blocked) {
-          blocked = false
-          throw new DOMException('', 'NotAllowedError')
-        }
+        if (!navigator.userActivation.isActive) throw new DOMException('', 'NotAllowedError')
         shared.push(files[0].name)
       },
     })
   })
   let renders = 0
-  await page.route('**/api/video', (route) => {
-    renders++
-    return route.fulfill({ contentType: 'video/mp4', body: 'video' })
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
   })
-  await enter(page)
+  await page.route('**/api/video', async (route) => {
+    renders++
+    expect(route.request().postDataJSON().fullRange).toBe(true)
+    await gate
+    await route.fulfill({ contentType: 'video/mp4', body: 'video' })
+  })
+  await enter(page, '/?fullrange')
   await page.getByRole('button', { name: 'Share image' }).click()
+  expect(renders).toBe(0)
   await page.getByText('Motion', { exact: true }).click()
   const share = page.getByRole('button', { name: 'Share video' })
+  await expect.poll(() => renders).toBe(1)
+  await expect(share).toBeDisabled()
+  await page.getByText('Stats', { exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Share image' })).toBeEnabled()
+  await page.getByText('Motion', { exact: true }).click()
+  release()
+  await expect(share).toBeEnabled()
   await share.click()
-  await expect(page.getByText('Tap share again')).toBeVisible()
-  await share.click()
-  await expect(page.getByText('Tap share again')).toBeHidden()
   expect(await page.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual([
     'orbitday.png',
     'orbitday.mp4',
   ])
+  await page.getByRole('button', { name: 'Replay' }).click()
   expect(renders).toBe(1)
 })
 
@@ -128,6 +138,10 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
   expect(data.streams).toHaveLength(1)
   expect(data.streams[0]).toMatchObject({
     codec_name: 'h264',
+    color_range: 'tv',
+    color_space: 'bt709',
+    color_transfer: 'bt709',
+    color_primaries: 'bt709',
     width: 1080,
     height: 1920,
     r_frame_rate: '60/1',

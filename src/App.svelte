@@ -1,7 +1,16 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { dayNumber, names, today } from './astro.ts'
-  import { drawStill, drawVideo, exportPng, height, orbitText, paint, width } from './render.ts'
+  import {
+    drawStill,
+    drawVideo,
+    exportPng,
+    heading,
+    height,
+    orbitText,
+    paint,
+    width,
+  } from './render.ts'
   import { corner, cornerSize } from './corner.ts'
   import { icons } from './icons.ts'
   import { turnSteps, stepRate } from './spin.ts'
@@ -31,13 +40,21 @@
   let still = $state.raw<File>()
   let stillReady: Promise<void> | undefined
   let movie = $state.raw<File>()
-  // Set when the browser wants a fresh tap before it opens the share sheet.
-  let ready = $state(false)
+  // Safari must receive the file within the gesture that opens its share sheet.
+  const nativeVideo =
+    typeof navigator.share === 'function' &&
+    navigator.canShare?.({
+      files: [new File(['x'], 'orbitday.mp4', { type: 'video/mp4' })],
+    })
+  let prepareTimer: ReturnType<typeof setTimeout> | undefined
   let spins = $state(0)
   // The speed curve editor stays out of the public site. Open it with ?curve.
-  const editor = new URLSearchParams(location.search).has('curve')
+  const options = new URLSearchParams(location.search)
+  const editor = options.has('curve')
+  const fullRange = options.has('fullrange')
   let failure = $state<keyof typeof errors>()
   let rendering = $state(false)
+  let preparing = $derived(slide === 'video' && (rendering || (nativeVideo && !movie && !failure)))
   let playing = $state(false)
   let finished = $state(false)
   let points = $state.raw<Knot[]>(defaultCurve)
@@ -51,6 +68,7 @@
   onMount(() => {
     const cleanup = mountSky(sky, () => playing)
     return () => {
+      clearTimeout(prepareTimer)
       cleanup()
       pause()
       request?.abort()
@@ -126,11 +144,11 @@
   }
 
   function invalidateMovie() {
+    clearTimeout(prepareTimer)
     request?.abort()
     request = undefined
     rendering = false
     movie = undefined
-    ready = false
     failure = undefined
   }
 
@@ -138,6 +156,11 @@
     points = next
     invalidateMovie()
     draw()
+    // Wait for a drag to finish before sending the revised curve.
+    if (nativeVideo)
+      prepareTimer = setTimeout(() => {
+        if (slide === 'video') void makeMovie()
+      }, 1200)
   }
 
   function seek(seconds: number) {
@@ -197,6 +220,7 @@
       time = 0
       finished = false
       draw()
+      if (nativeVideo && !movie) void makeMovie()
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play()
     }
   }
@@ -242,7 +266,7 @@
   }
 
   async function makeMovie() {
-    if (rendering) return
+    if (rendering || movie) return
     failure = undefined
     rendering = true
     const controller = new AbortController()
@@ -252,7 +276,7 @@
       const response = await fetch('/api/video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ birth: birthday, end, curve: points }),
+        body: JSON.stringify({ birth: birthday, end, curve: points, fullRange }),
         signal: controller.signal,
       })
       if (!response.ok) {
@@ -294,18 +318,22 @@
       // A quick tap can arrive before the image is ready.
       await stillReady
     }
-    if (from === 'video' && !movie) await makeMovie()
+    if (from === 'video' && !movie) {
+      // Only a failed native preparation needs a retry. Download-only browsers
+      // continue to encode on demand and save when the request completes.
+      if (nativeVideo) return makeMovie()
+      await makeMovie()
+    }
     const file = from === 'still' ? still : movie
     if (!file || slide !== from) return
     failure = undefined
-    ready = false
-    if (!navigator.canShare?.({ files: [file] })) return save(file)
+    if (typeof navigator.share !== 'function' || !navigator.canShare?.({ files: [file] }))
+      return save(file)
     try {
       await navigator.share({ files: [file] })
     } catch (error) {
       const reason = error instanceof DOMException ? error.name : ''
-      // Rendering can outlast the tap that started it, so ask for one more.
-      if (reason === 'NotAllowedError' && from === 'video') ready = true
+      if (reason === 'NotAllowedError') save(file)
       else if (reason !== 'AbortError') failure = 'SHARE_FAILED'
     }
   }
@@ -424,7 +452,8 @@
           {height}
           bind:this={canvas}
           aria-label={slide === 'still'
-            ? 'Since I was born. ' +
+            ? heading +
+              ' ' +
               names.map((n, i) => n + ' ' + orbitText(i, endDay - startDay)).join(', ') +
               '. Real data from NASA'
             : 'The eight planets orbiting the Sun from birth to today. Real data from NASA.'}
@@ -443,15 +472,15 @@
           <button aria-pressed={slide === 'video'} onclick={() => show('video')}>Motion</button>
         </div>
         <button
-          class={{ square: true, gold: true, ready }}
+          class={{ square: true, gold: true, ready: slide === 'video' && nativeVideo && !!movie }}
           aria-label={slide === 'still' ? 'Share image' : 'Share video'}
           title="Share"
-          aria-busy={rendering}
-          disabled={rendering && slide === 'video'}
+          aria-busy={preparing}
+          disabled={preparing}
           onclick={send}
         >
           <svg class="icon" aria-hidden="true" viewBox="0 0 16 16">
-            {#if rendering && slide === 'video'}
+            {#if preparing}
               {#each [[7, 0], [12, 2], [14, 7], [12, 12], [7, 14], [2, 12], [0, 7], [2, 2]] as [x, y], i}
                 <rect
                   class="dot"
@@ -472,10 +501,8 @@
       <div class="notice" aria-live="polite">
         {#if failure && (slide === 'video' || !failure.startsWith('VIDEO_'))}
           <p role="alert">{errors[failure]} <small>{failure}</small></p>
-        {:else if slide === 'video' && rendering}
+        {:else if preparing}
           <p>Making your video...</p>
-        {:else if slide === 'video' && ready}
-          <p>Your video is ready. Tap share again.</p>
         {/if}
       </div>
     </section>

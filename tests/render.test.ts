@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { angles, dayNumber } from '../src/astro.ts'
-import { drawStill, drawVideo, orbitText, sun, width, height, yearCounter } from '../src/render.ts'
+import { glyphs } from '../src/glyphs.ts'
+import { drawScene } from '../src/scene.ts'
+import { angles, dayNumber, names } from '../src/astro.ts'
+import {
+  drawStill,
+  leaderDots,
+  drawVideo,
+  orbitText,
+  sun,
+  width,
+  height,
+  yearCounter,
+} from '../src/render.ts'
 
 const start = dayNumber('2000-07-02')
 const end = dayNumber('2021-07-02')
@@ -48,5 +59,51 @@ describe('shared frames', () => {
       expect(buffer.length).toBe(width * height * 4)
       expect(buffer.every((v, i) => i % 4 !== 3 || v === 255)).toBe(true)
     }
+  })
+})
+
+describe('Stats details', () => {
+  it('centers the dots to within one pixel of the visible text at different ages', () => {
+    for (const days of [0, 1, 365, end - start, 82000]) {
+      names.forEach((name, i) => {
+        if (name === 'Earth') return
+        const count = orbitText(i, days)
+        const dots = leaderDots(name, count)
+        const ink = (text: string) => {
+          let x = 0
+          const pixels: number[] = []
+          for (const c of text) {
+            const [advance, ...rows] = glyphs[c]
+            for (let j = 0; j < 16; j++)
+              if (rows.some((bits) => bits & (1 << j))) pixels.push(x + j - 2)
+            x += advance
+          }
+          return { first: Math.min(...pixels), last: Math.max(...pixels), width: x }
+        }
+        const number = ink(count)
+        const left = dots[0] - (61 + ink(name).last + 1)
+        const right = 242 - number.width + number.first - (dots.at(-1)! + 2)
+        expect(Math.abs(left - right)).toBeLessThanOrEqual(1)
+        expect(Math.min(left, right)).toBeGreaterThanOrEqual(5)
+      })
+    }
+  })
+
+  it('tapers the equatorial band on both sides', () => {
+    const columns = Array.from({ length: 270 }, () => [] as number[])
+    drawScene((x, y) => {
+      if (y > 50) columns[x].push(y)
+    })
+    for (let x = 0; x < columns.length; x += 2) {
+      expect(columns[x]).toEqual(columns[x + 1])
+      for (const y of columns[x]) expect(columns[x]).toContain(y ^ 1)
+    }
+    for (const x of [110, 159]) {
+      const ys = columns[x]
+      expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - 94.5)).toBeLessThanOrEqual(1)
+      expect(ys.length).toBeGreaterThan(columns[x < 135 ? 56 : 213].length)
+    }
+    for (const ys of [...columns.slice(0, 15), ...columns.slice(-15)])
+      expect(ys.length).toBeLessThanOrEqual(2)
   })
 })

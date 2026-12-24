@@ -8,13 +8,15 @@ import { Bloom } from './bloom.ts'
 import { makeTrails, type Plot } from './trail.ts'
 import { corner } from './corner.ts'
 import { drawFireworks, shineAt } from './finale.ts'
-import { scenery } from './scene.ts'
+import { drawScene } from './scene.ts'
 import { glyphs } from './glyphs.ts'
 
 // Sprites and lettering stay on the original grid. Use a finer surface for light and arcs.
 export const width = 540,
   height = 960
 const standardTiming = compileCurve(defaultCurve)
+export const heading = 'In my lifetime...'
+const totalGold = 0xffdf88
 const ivory = 0xfff1c8,
   gold = 0xf6c276,
   bronze = 0x9c704f,
@@ -336,11 +338,10 @@ class Frame {
   }
   /** The heading and credit shared by both slides. */
   frameText() {
-    this.text('Since I was born...', 135, 44)
+    this.text(heading, 135, 44)
     const left = Math.round((width - credit[0].length) / 2)
     credit.forEach((row, y) => {
-      for (let x = 0; x < row.length; x++)
-        if (row[x] === '#') this.light(left + x, 904 + y, dim, 1)
+      for (let x = 0; x < row.length; x++) if (row[x] === '#') this.light(left + x, 904 + y, dim, 1)
     })
   }
   finish() {
@@ -362,22 +363,34 @@ export function orbitText(index: number, days: number) {
   return value + (value === '1' ? ' orbit' : ' orbits')
 }
 
+// Measure the ink, excluding the blank margins in each end glyph.
+export function leaderDots(name: string, count: string) {
+  const [advance, ...last] = glyphs[name.at(-1)!]
+  const [, ...first] = glyphs[count[0]]
+  const rightmost = 31 - Math.clz32(last.reduce((a, b) => a | b))
+  const mask = first.reduce((a, b) => a | b)
+  const leftmost = 31 - Math.clz32(mask & -mask)
+  const start = 61 + textWidth(name) - advance + rightmost - 2 + 1
+  const end = 242 - textWidth(count) + leftmost - 2
+  const gap = end - start
+  const n = Math.max(0, Math.floor((gap - 5) / 7))
+  const left = Math.round(start + (gap - (n - 1) * 7 - 2) / 2)
+  return Array.from({ length: n }, (_, i) => left + i * 7)
+}
+
 export function drawStill(birthDay: number, endDay: number) {
   const f = new Frame(stillStars),
     days = endDay - birthDay
   const earth = formatOrbits(days / periods[2])
-  for (const [x, y, ink, alpha, glow] of scenery)
-    for (let i = 0; i < 4; i++) {
-      const px = x * 2 + (i & 1),
-        py = y * 2 + (i >> 1)
-      f.dot(px, py, ink, alpha)
-      bloom.add(px, py, ink, glow)
-    }
+  drawScene((x, y, ink, alpha, glow) => {
+    f.dot(x, y, ink, alpha)
+    bloom.add(x, y, ink, glow)
+  })
   f.frameText()
   f.sprite('Earth', 135, 95, 3)
   f.star(94, 82, 3)
   f.star(178, 84, 3)
-  f.text(earth, 135, 129, gold, 4, 'center', 1.1)
+  f.text(earth, 135, 129, totalGold, 4, 'center', 1.65)
   f.text(earth === '1' ? 'Earth orbit' : 'Earth orbits', 135, 181, ivory, 2, 'center', 0.6)
   for (let x = 35; x < 236; x++)
     if (Math.abs(x - 135) > 7) {
@@ -393,11 +406,7 @@ export function drawStill(birthDay: number, endDay: number) {
     f.text(name, 61, y - 7, ivory, 1, 'left')
     const count = orbitText(i, days)
     f.text(count, 242, y - 7, gold, 1, 'right')
-    // Dots share one grid so they line up from row to row.
-    const from = 61 + textWidth(name) + 4,
-      to = 242 - textWidth(count) - 4
-    for (let x = Math.ceil(from / 7) * 7; x < to; x += 7)
-      for (let i = 0; i < 4; i++) f.dot(x + (i & 1), y + 3 + (i >> 1), bronze, 0.8)
+    for (const x of leaderDots(name, count)) f.text('.', x - 1, y - 7, bronze, 1, 'left', 0)
   })
   return f.finish()
 }
@@ -430,7 +439,7 @@ export function drawVideo(
   drawFireworks(f.seconds, plot)
   f.frameText()
   const years = yearCounter(elapsed / periods[2], endDay - birthDay, fraction)
-  f.text(years, 135, 62, gold, 4, 'center', 1.1)
+  f.text(years, 135, 62, totalGold, 4, 'center', 1.65)
   f.text(years === '1' ? 'Earth orbit' : 'Earth orbits', 135, 115, ivory, 2, 'center', 0.6)
   f.sprite('Sun', sun.x, sun.y)
   names.forEach((_, i) => {
