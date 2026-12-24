@@ -1,9 +1,11 @@
-// Writes every sprite in src/art.ts to public/sprites/<Name>.png at 1x, then
+// Writes every sprite in src/art.ts to public/sprites/<Name>.png at 1x and its two
+// redraws from src/boil.ts to <Name>-2.png and <Name>-3.png, then
 // decodes each file and compares it with the source grid pixel by pixel.
 // Run: node scripts/export-art.mjs (Node 22.18+; add --check to verify only)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
-import { palette, sprites } from '../src/art.ts';
+import { palette } from '../src/art.ts';
+import { frames } from '../src/boil.ts';
 
 const outDir = new URL('../public/sprites/', import.meta.url);
 const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -59,13 +61,15 @@ function decode(png) {
 }
 
 mkdirSync(outDir, { recursive: true });
-for (const [name, rows] of Object.entries(sprites)) {
+const drawings = Object.entries(frames).flatMap(([name, redraws]) =>
+  redraws.map((rows, i) => [i ? `${name}-${i + 1}` : name, rows]));
+for (const [name, rows] of drawings) {
   const file = new URL(`${name}.png`, outDir);
   const rgba = toRgba(name, rows);
   if (!process.argv.includes('--check')) writeFileSync(file, encode(rgba, rows[0].length, rows.length));
   const saved = decode(readFileSync(file));
   if (saved.width !== rows[0].length || saved.height !== rows.length || !saved.rgba.equals(rgba)) {
-    throw new Error(`${name}.png does not match src/art.ts`);
+    throw new Error(`${name}.png does not match its source grid`);
   }
   console.log(`${name}: ${saved.width}x${saved.height}, all pixels match`);
 }

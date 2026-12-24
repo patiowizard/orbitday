@@ -37,7 +37,7 @@ docker run --rm -p 127.0.0.1:8080:8080 orbitday
 ## Implementation
 
 - [Astronomy](src/astro.ts) uses [JPL's approximate elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html) and [mean periods](https://ssd.jpl.nasa.gov/planets/phys_par.html). The orbits use compressed spacing, with angles checked against [Horizons](tests/astro.test.ts). Earth uses the Earth–Moon barycenter. Dates are sampled at noon UTC, from 1800 through today within the 2050 model limit.
-- [Artwork](src/art.ts) consists of nine editable indexed pixel grids. Run `node scripts/export-art.mjs` after edits. [Alagard](https://www.dafont.com/alagard.font) is by Hewett Tsoi. Run `python scripts/font.py` with Pillow to rebuild its 16 px glyph masks.
+- [Artwork](src/art.ts) consists of nine editable indexed pixel grids, each with two [redraws](src/boil.ts) for the line boil. Run `node scripts/export-art.mjs` after edits. [Alagard](https://www.dafont.com/alagard.font) is by Hewett Tsoi. Run `python scripts/font.py` with Pillow to rebuild its 16 px glyph masks.
 - [Renderer](src/render.ts) draws the same 540 × 960 frames for Canvas and FFmpeg. The PNG and silent H.264 video are enlarged 2× without smoothing. Planet sizes are illustrative.
 - Preview and PNG stay local. **Create MP4** sends two dates and the speed points to the site's own [video endpoint](server/app.ts). The service accepts one job at a time, never logs the request body, disables caching, and removes temporary files after each job. The results can reveal an approximate birthday.
 - [Plan](PLAN.md) and [working notes](AGENTS.md) cover decisions and launch checks. Pushes run CI only. Public deployment needs separate approval.

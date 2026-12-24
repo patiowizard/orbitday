@@ -53,6 +53,7 @@ svg {
   height: auto;
 }
 .corners svg {
+  filter: drop-shadow(0 0 7px #ff9a2e8c);
   position: absolute;
   width: 150px;
   aspect-ratio: 1;
@@ -87,6 +88,42 @@ main {
   justify-content: center;
   align-items: center;
   height: 80px;
+}
+/* Three drawings of Saturn take turns, as on the slides. */
+.boil {
+  display: grid;
+  filter: drop-shadow(0 0 9px #ffb34d80);
+}
+.boil img {
+  grid-area: 1 / 1;
+}
+.boil img + img {
+  opacity: 0;
+  animation: redraw 0.8s step-end infinite;
+}
+.boil img:first-child {
+  animation: original 0.8s step-end infinite;
+}
+.boil img:last-child {
+  animation-delay: -0.4s;
+}
+@keyframes original {
+  25%,
+  75% {
+    opacity: 0;
+  }
+  0%,
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes redraw {
+  25% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
 }
 .emblem span,
 .divider i {
@@ -146,7 +183,8 @@ h1 {
   color: #ffedc3;
   text-shadow:
     0 4px #a86247,
-    0 8px #482c45;
+    0 8px #482c45,
+    0 2px 26px #ff9a2e73;
 }
 .divider {
   margin: 27px auto 32px;
@@ -169,12 +207,14 @@ h1 {
 form {
   width: min(100%, 320px);
   margin: auto;
+  filter: drop-shadow(0 0 8px #ff9a2e4d);
 }
 label {
   display: block;
   font-size: 28px;
   line-height: 1.2;
   margin-bottom: 17px;
+  text-shadow: 0 0 12px #ffb34d80;
 }
 input,
 button {
@@ -359,6 +399,7 @@ button:disabled {
   display: flex;
   gap: 8px;
   margin-top: 14px;
+  filter: drop-shadow(0 0 7px #ff9a2e40);
 }
 .square {
   flex: none;
@@ -396,8 +437,9 @@ button:disabled {
 }
 @media (prefers-reduced-motion: reduce) {
   .spin,
-  .ready {
-    animation: none;
+  .ready,
+  .boil img {
+    animation: none !important;
   }
 }
 .tabs {

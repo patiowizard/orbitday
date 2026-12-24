@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { angles, dayNumber } from '../src/astro.ts'
-import { drawStill, drawVideo, orbitText, width, height, yearCounter } from '../src/render.ts'
+import { drawStill, drawVideo, orbitText, sun, width, height, yearCounter } from '../src/render.ts'
 
 const start = dayNumber('2000-07-02')
 const end = dayNumber('2021-07-02')
@@ -15,16 +15,22 @@ describe('shared frames', () => {
     const angle = angles(end)[7]
     const frame = drawVideo(start, end, 20),
       unmoved = drawVideo(end, end, 20)
-    // Compare with the same sky so clouds and stars behind the tail cancel out.
+    // Compare with the same sky so clouds and stars behind the tail cancel out. The pixels of
+    // the tail change with each drawing, so add up a short stretch of the line.
     const tail = (offset: number) => {
-      const x = Math.round(270 + 242 * Math.cos(angle - offset))
-      const y = Math.round(546 - 242 * Math.sin(angle - offset))
-      const p = 4 * (y * width + x) + 2
-      return frame[p] - unmoved[p]
+      let blue = 0
+      for (let step = -0.06; step <= 0.06; step += 0.004)
+        for (let r = 236; r <= 248; r += 2) {
+          const x = Math.round(sun.x * 2 + r * Math.cos(angle - offset - step))
+          const y = Math.round(sun.y * 2 - r * Math.sin(angle - offset - step))
+          const p = 4 * (y * width + x) + 2
+          blue += frame[p] - unmoved[p]
+        }
+      return blue
     }
-    expect(tail(0.15)).toBeGreaterThan(tail(0.45))
-    expect(tail(0.45)).toBeGreaterThan(0)
-    expect(tail(1.5)).toBe(0)
+    expect(tail(0.2)).toBeGreaterThan(tail(0.6))
+    expect(tail(0.6)).toBeGreaterThan(0)
+    expect(tail(1.7)).toBe(0)
   })
   it('never shows a trailing .0 on whole years', () => {
     const days = end - start,

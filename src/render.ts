@@ -1,7 +1,10 @@
 import { names, periods, formatOrbits, angles } from './astro.ts'
 import { compileCurve, defaultCurve, duration } from './curve.ts'
 import { drawNebula, nebulaRate, rgba, seededRandom } from './nebula.ts'
-import { sprites, palette } from './art.ts'
+import { palette } from './art.ts'
+import { boilFrame, frames } from './boil.ts'
+import { Bloom } from './bloom.ts'
+import { makeTrails } from './trail.ts'
 import { corner } from './corner.ts'
 import { glyphs } from './glyphs.ts'
 
@@ -15,21 +18,42 @@ const ivory = 0xfff1c8,
 const tau = 2 * Math.PI
 
 const radii = [22, 35, 48, 61, 76, 92, 107, 121]
+export const sun = { x: 135, y: 296 }
 const inks = Object.fromEntries(
   Object.entries(palette).map(([symbol, hex]) => [symbol, parseInt(hex.slice(1), 16)]),
 )
-const colors = [...'bgmuCLQU'].map((key) => inks[key])
-const spritePixels = Object.fromEntries(
-  Object.entries(sprites).map(([key, rows]) => {
-    const cells: [number, number, number][] = []
-    rows.forEach((row, y) =>
-      [...row].forEach((symbol, x) => {
-        if (symbol !== '.') cells.push([x, y, inks[symbol]])
-      }),
-    )
-    return [key, { cells, w: rows[0].length, h: rows.length }]
-  }),
+type Drawing = { cells: [number, number, number][]; w: number; h: number }
+const drawings: Record<string, Drawing[]> = Object.fromEntries(
+  Object.entries(frames).map(([name, redraws]) => [
+    name,
+    redraws.map((rows) => ({
+      cells: rows.flatMap((row, y) =>
+        [...row].flatMap((symbol, x): [number, number, number][] =>
+          symbol === '.' ? [] : [[x, y, inks[symbol]]],
+        ),
+      ),
+      w: rows[0].length,
+      h: rows.length,
+    })),
+  ]),
 )
+
+// Air around each body. Thick on Earth and the giants, barely there on Mars, none on Mercury.
+// `glow` is how much light the body itself spills.
+const air: Record<
+  string,
+  { radius: number; ink: number; alpha: number; deep: number; glow: number }
+> = {
+  Sun: { radius: 9, ink: 0xffa03c, alpha: 0.5, deep: 4, glow: 2.6 },
+  Mercury: { radius: 6, ink: 0, alpha: 0, deep: 0, glow: 0.12 },
+  Venus: { radius: 7.5, ink: 0xffd98c, alpha: 0.36, deep: 2, glow: 0.4 },
+  Earth: { radius: 8, ink: 0x6cc6ff, alpha: 0.7, deep: 3, glow: 0.6 },
+  Mars: { radius: 6.5, ink: 0xff8a60, alpha: 0.16, deep: 1, glow: 0.22 },
+  Jupiter: { radius: 8.5, ink: 0xffc890, alpha: 0.42, deep: 3, glow: 0.5 },
+  Saturn: { radius: 7, ink: 0xffe2a0, alpha: 0.38, deep: 3, glow: 0.45 },
+  Uranus: { radius: 7, ink: 0x8ffcf0, alpha: 0.46, deep: 3, glow: 0.5 },
+  Neptune: { radius: 7, ink: 0x7f8fff, alpha: 0.5, deep: 3, glow: 0.65 },
+}
 
 function textWidth(value: string) {
   return [...value].reduce((width, c) => width + glyphs[c][0], 0)
@@ -48,8 +72,8 @@ function paintBackdrop(seconds: number) {
   if (step === backdropStep) return
   backdropStep = step
   const columns = width / cell
-  // The Sun sits at 270, 546, so the clouds circle it.
-  drawNebula(clouds, columns, height / cell, seconds, 58, 270 / cell, 546 / cell)
+  // The clouds circle the Sun.
+  drawNebula(clouds, columns, height / cell, seconds, 58, (sun.x * 2) / cell, (sun.y * 2) / cell)
   for (let y = 0; y < height; y++) {
     const row = Math.floor(y / cell) * columns
     for (let x = 0; x < width; x++) backdropInks[y * width + x] = rgba(clouds[row + (x >> 2)])
@@ -75,7 +99,11 @@ type Star = {
 }
 
 // Stars that shine stay out of the lettering, the corners and anything in `busy`.
-function makeStars(seed: number, busy: (x: number, y: number) => boolean) {
+function makeStars(
+  seed: number,
+  busy: (x: number, y: number) => boolean,
+  number: (y: number) => boolean,
+) {
   const random = seededRandom(seed)
   const tints = [0xfff3d6, 0xffd9b8, 0xd9d0ff, 0xb9d2ff, 0xffffff]
   const stars: Star[] = []
@@ -84,10 +112,9 @@ function makeStars(seed: number, busy: (x: number, y: number) => boolean) {
       const x = 8 + Math.floor(random() * (width - 16)),
         y = 8 + Math.floor(random() * (height - 16))
       const nearCorner = Math.min(x, width - x) < 142 && Math.min(y, height - y) < 142
-      const inHeading = Math.abs(x - width / 2) < 165 && y > 80 && y < 262
+      const inHeading = Math.abs(x - width / 2) < 190 && y > 76 && y < 310
       // Even a speck would look like a stray pixel on the large number or the corner star.
-      const onNumber =
-        Math.abs(x - width / 2) < 64 && ((y > 146 && y < 208) || (y > 264 && y < 326))
+      const onNumber = Math.abs(x - width / 2) < 130 && number(y)
       const inCorner = Math.min(x, width - x) < 66 && Math.min(y, height - y) < 66
       if (onNumber || inCorner) continue
       if (gap && (nearCorner || inHeading || busy(x, y))) continue
@@ -126,15 +153,44 @@ function makeStars(seed: number, busy: (x: number, y: number) => boolean) {
   )
   return stars
 }
-const motionStars = makeStars(7126, (x, y) => Math.hypot(x - 270, y - 546) < 252)
-const stillStars = makeStars(4419, (x, y) => x > 40 && x < 500 && y > 262 && y < 884)
+const motionStars = makeStars(
+  7126,
+  (x, y) => Math.hypot(x - sun.x * 2, y - sun.y * 2) < 258,
+  (y) => y > 128 && y < 222,
+)
+const stillStars = makeStars(
+  4419,
+  (x, y) => x > 40 && x < 500 && y > 230 && y < 884,
+  (y) => y > 262 && y < 362,
+)
+
+const bloom = new Bloom(width, height)
+// Twinkling and drifting are slow, so the sky and its light are redrawn 20 times a second.
+const skyRate = 20
+let sky: { stars: Star[]; step: number; data: Uint8ClampedArray; light: Float32Array } | undefined
 
 class Frame {
   data: Uint8ClampedArray<ArrayBuffer>
+  seconds: number
   constructor(stars: Star[], seconds = 0) {
+    this.seconds = seconds
+    const step = Math.floor(seconds * skyRate + 1e-6)
+    if (sky?.stars === stars && sky.step === step) {
+      this.data = sky.data.slice()
+      bloom.restore(sky.light)
+      return
+    }
+    seconds = step / skyRate
     paintBackdrop(seconds)
+    bloom.clear()
     this.data = backdrop.slice()
+    // The gold corners breathe slowly.
+    const pulse = 1.15 + 0.25 * Math.sin(seconds * 1.7)
+    for (const [px, py, color] of corner)
+      for (const x of [px + 3, width / cell - 4 - px])
+        for (const y of [py + 3, height / cell - 4 - py]) bloom.add(x * 2, y * 2, color, 4 * pulse)
     for (const star of stars) this.shine(star, seconds)
+    sky = { stars, step, data: this.data.slice(), light: bloom.save() }
   }
   // A round core with a soft glow. The largest stars also flare into four thin rays.
   shine({ x, y, size, rays, phase, rate, alpha, ink }: Star, seconds: number) {
@@ -142,6 +198,7 @@ class Frame {
     const glow = size * (rays ? 5.5 : 3)
     const length = rays * (0.5 + 0.5 * pulse)
     const strength = alpha * (rays ? 0.86 + 0.14 * pulse : 0.62 + 0.38 * pulse)
+    if (rays) bloom.add(x >> 1, y >> 1, ink, 7 * strength * pulse)
     const reach = Math.ceil(Math.max(glow, length))
     for (let dy = -reach; dy <= reach; dy++)
       for (let dx = -reach; dx <= reach; dx++) {
@@ -160,6 +217,7 @@ class Frame {
   dot(x: number, y: number, color: number, alpha = 1) {
     const left = Math.round(x) * 2,
       top = Math.round(y) * 2
+    if (left < 0 || top < 0 || left >= width || top >= height) return
     this.light(left, top, color, alpha)
     this.light(left + 1, top, color, alpha)
     this.light(left, top + 1, color, alpha)
@@ -179,6 +237,7 @@ class Frame {
     color = ivory,
     scale = 1,
     align: 'left' | 'right' | 'center' = 'center',
+    glow = 0.9,
   ) {
     x = Math.round(x - textWidth(value) * scale * { left: 0, right: 1, center: 0.5 }[align])
     for (const c of value) {
@@ -187,27 +246,61 @@ class Frame {
         for (let col = 0; bits; bits >>>= 1, col++) {
           if (!(bits & 1)) continue
           for (let dy = 0; dy < scale; dy++)
-            for (let dx = 0; dx < scale; dx++)
-              this.dot(x + (col - 2) * scale + dx, y + row * scale + dy, color)
+            for (let dx = 0; dx < scale; dx++) {
+              const px = x + (col - 2) * scale + dx,
+                py = y + row * scale + dy
+              this.dot(px, py, color)
+              bloom.add(px, py, color, glow)
+            }
         }
       })
       x += advance * scale
     }
   }
-  sprite(name: string, x: number, y: number, scale = 1, opacity = 1) {
-    const { w, h, cells } = spritePixels[name]
+  /** One step of a body's motion blur. */
+  ghost(name: string, x: number, y: number, opacity: number) {
+    const { w, h, cells } = drawings[name][0]
+    const left = Math.round(x - w / 2),
+      top = Math.round(y - h / 2)
+    for (const [px, py, color] of cells) this.dot(left + px, top + py, color, opacity)
+  }
+  sprite(name: string, x: number, y: number, scale = 1) {
+    // Offset each body so they never all redraw on the same beat.
+    const { w, h, cells } = drawings[name][boilFrame(this.seconds, name.length)]
     const left = Math.round(x - (w * scale) / 2),
       top = Math.round(y - (h * scale) / 2)
-    for (const [px, py, color] of cells) {
+    const { radius, ink, alpha, deep, glow } = air[name]
+    // Rings of sprite-sized pixels that thin out away from the surface.
+    const mx = left + (w * scale) / 2 - 0.5,
+      my = top + (h * scale) / 2 - 0.5
+    const reach = Math.ceil((radius + deep) * scale)
+    const steps = deep * Math.min(scale, 2)
+    for (let j = -reach; j <= reach && deep; j++)
+      for (let i = -reach; i <= reach; i++) {
+        const px = Math.round(mx) + i,
+          py = Math.round(my) + j
+        const height = (Math.hypot(px - mx, py - my) / scale - radius) / deep
+        if (height > 1 || height < -0.4) continue
+        const thin = 1 - Math.floor(Math.max(0, height) * steps) / steps
+        this.dot(px, py, ink, alpha * thin * thin)
+        bloom.add(px, py, ink, alpha * thin * thin * 0.9)
+      }
+    for (const [px, py, color] of cells)
       for (let j = 0; j < scale; j++)
-        for (let i = 0; i < scale; i++)
-          this.dot(left + px * scale + i, top + py * scale + j, color, opacity)
-    }
+        for (let i = 0; i < scale; i++) {
+          this.dot(left + px * scale + i, top + py * scale + j, color)
+          bloom.add(left + px * scale + i, top + py * scale + j, color, glow)
+        }
+  }
+  finish() {
+    bloom.spill(this.data)
+    return this.data
   }
   star(x: number, y: number, size: number) {
     for (let i = -size; i <= size; i++) {
       this.dot(x, y + i, gold)
       if (Math.abs(i) < size) this.dot(x + i, y, gold)
+      bloom.add(x, y + i, gold, 1.5)
     }
     this.dot(x, y, ivory)
   }
@@ -222,44 +315,30 @@ export function drawStill(birthDay: number, endDay: number) {
   const f = new Frame(stillStars),
     days = endDay - birthDay
   const earth = formatOrbits(days / periods[2])
-  f.text('Since I was born...', 135, 49)
-  f.sprite('Earth', 135, 100, 3)
-  f.star(94, 105, 3)
-  f.star(173, 90, 3)
-  f.text(earth, 135, 135, gold, 2)
-  f.text(earth === '1' ? 'Earth orbit' : 'Earth orbits', 135, 169)
-  for (let x = 35; x < 236; x++) if (Math.abs(x - 135) > 7) f.dot(x, 199, bronze)
-  f.star(135, 199, 4)
+  f.text('Since I was born...', 135, 44)
+  f.sprite('Earth', 135, 95, 3)
+  f.star(91, 102, 3)
+  f.star(178, 84, 3)
+  f.text(earth, 135, 129, gold, 4, 'center', 1.1)
+  f.text(earth === '1' ? 'Earth orbit' : 'Earth orbits', 135, 181, ivory, 2, 'center', 0.6)
+  for (let x = 35; x < 236; x++)
+    if (Math.abs(x - 135) > 7) {
+      f.dot(x, 223, bronze)
+      bloom.add(x, 223, bronze, 0.8)
+    }
+  f.star(135, 223, 4)
   let row = 0
   names.forEach((name, i) => {
     if (i === 2) return
-    const y = 228 + row++ * 32
+    const y = 250 + row++ * 28
     f.sprite(name, 40, y)
     f.text(name, 61, y - 7, ivory, 1, 'left')
     f.text(orbitText(i, days), 242, y - 7, gold, 1, 'right')
   })
-  return f.data
+  return f.finish()
 }
 
-// Subpixel distances let the colored arc taper smoothly, with no untraveled ring.
-const cx = 135,
-  cy = 273
-const arcs = radii.map((r) => {
-  const pixels: { x: number; y: number; angle: number; distance: number }[] = []
-  const radius = r * 2
-  for (let y = -radius - 5; y <= radius + 5; y++)
-    for (let x = -radius - 5; x <= radius + 5; x++) {
-      const distance = Math.abs(Math.hypot(x + 0.5, y + 0.5) - radius)
-      if (distance < 5)
-        pixels.push({
-          x: cx * 2 + x,
-          y: cy * 2 - y - 1,
-          angle: Math.atan2(y + 0.5, x + 0.5),
-          distance,
-        })
-    }
-  return pixels
-})
+const drawTrail = makeTrails(radii, sun.x, sun.y)
 
 /** The running count, without a trailing .0 on whole years. */
 export function yearCounter(value: number, days: number, fraction: number) {
@@ -279,22 +358,17 @@ export function drawVideo(
   const start = angles(birthDay),
     now = angles(birthDay + elapsed)
   const previous = angles(birthDay + (endDay - birthDay) * timing.progress(seconds - 1 / 30))
-  f.text('Since I was born...', 135, 49)
+  f.text('Since I was born...', 135, 44)
   const years = yearCounter(elapsed / periods[2], endDay - birthDay, fraction)
-  f.text(years, 135, 76, gold, 2)
-  f.text(Number(years) === 1 ? 'Earth year' : 'Earth years', 135, 110)
-  f.sprite('Sun', cx, cy)
-  arcs.forEach((arc, i) => {
-    const length = Math.min(0.75 * tau, now[i] - start[i])
-    const phase = now[i] % tau
-    for (const { x, y, angle, distance } of arc) {
-      const delta = (phase - angle + 2 * tau) % tau
-      if (delta >= length) continue
-      const fade = 1 - delta / length
-      const core = Math.max(0, Math.min(1, 0.92 + 1.1 * fade - distance))
-      const halo = 0.2 * Math.max(0, 1 - distance / 5) ** 2
-      f.light(x, y, colors[i], Math.min(1, core + halo) * fade)
-    }
+  f.text(years, 135, 62, gold, 4, 'center', 1.1)
+  f.text(Number(years) === 1 ? 'Earth year' : 'Earth years', 135, 115, ivory, 2, 'center', 0.6)
+  f.sprite('Sun', sun.x, sun.y)
+  names.forEach((_, i) => {
+    const length = Math.min(0.78 * tau, now[i] - start[i])
+    drawTrail(i, now[i], length, f.seconds, (x, y, ink, alpha, glow) => {
+      f.dot(x, y, ink, alpha)
+      bloom.add(x, y, ink, glow)
+    })
   })
   names.forEach((name, i) => {
     const swept = now[i] - previous[i]
@@ -303,17 +377,16 @@ export function drawVideo(
     const steps = Math.floor((arc * radii[i]) / 3)
     for (let n = steps; n > 0 && swept > 1; n--) {
       const a = now[i] - (arc * n) / steps
-      f.sprite(
+      f.ghost(
         name,
-        cx + radii[i] * Math.cos(a),
-        cy - radii[i] * Math.sin(a),
-        1,
+        sun.x + radii[i] * Math.cos(a),
+        sun.y - radii[i] * Math.sin(a),
         0.13 * (1 - n / (steps + 1)),
       )
     }
-    f.sprite(name, cx + radii[i] * Math.cos(now[i]), cy - radii[i] * Math.sin(now[i]))
+    f.sprite(name, sun.x + radii[i] * Math.cos(now[i]), sun.y - radii[i] * Math.sin(now[i]))
   })
-  return f.data
+  return f.finish()
 }
 
 export function paint(canvas: HTMLCanvasElement, pixels: Uint8ClampedArray) {

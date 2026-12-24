@@ -28,6 +28,7 @@
   let startDay = $derived(dayNumber(birthday))
   let endDay = $derived(dayNumber(end))
   let still = $state.raw<File>()
+  let stillReady: Promise<void> | undefined
   let movie = $state.raw<File>()
   // Set when the browser wants a fresh tap before it opens the share sheet.
   let ready = $state(false)
@@ -123,22 +124,26 @@
     slide = next
     await tick()
     if (next === 'still') {
-      const pixels = drawStill(startDay, endDay)
-      paint(canvas, pixels)
-      const date = birthday
-      if (!still) {
-        try {
-          const blob = await exportPng(pixels)
-          if (date === birthday) still = new File([blob], 'orbitday.png', { type: blob.type })
-        } catch {
-          failure = 'PNG_FAILED'
-        }
-      }
+      stillReady = makeStill()
+      await stillReady
     } else {
       time = 0
       finished = false
       draw()
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play()
+    }
+  }
+
+  async function makeStill() {
+    const pixels = drawStill(startDay, endDay)
+    paint(canvas, pixels)
+    const date = birthday
+    if (still) return
+    try {
+      const blob = await exportPng(pixels)
+      if (date === birthday) still = new File([blob], 'orbitday.png', { type: blob.type })
+    } catch {
+      failure = 'PNG_FAILED'
     }
   }
 
@@ -217,7 +222,11 @@
   // Open the share sheet, or download where files can't be shared.
   async function send() {
     const from = slide
-    if (from === 'still' && !still) return show('still')
+    if (from === 'still' && !still) {
+      if (failure === 'PNG_FAILED') return show('still')
+      // A quick tap can arrive before the image is ready.
+      await stillReady
+    }
     if (from === 'video' && !movie) await makeMovie()
     const file = from === 'still' ? still : movie
     if (!file || slide !== from) return
@@ -290,7 +299,11 @@
     <div class="intro">
       <div class="emblem" aria-hidden="true">
         <span></span><span></span>
-        <img src="/sprites/Saturn.png" width="130" height="70" alt="" />
+        <div class="boil">
+          <img src="/sprites/Saturn.png" width="130" height="70" alt="" />
+          <img src="/sprites/Saturn-2.png" width="130" height="70" alt="" />
+          <img src="/sprites/Saturn-3.png" width="130" height="70" alt="" />
+        </div>
         <span></span><span></span>
       </div>
       <h1>Orbitday</h1>

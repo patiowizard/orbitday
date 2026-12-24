@@ -16,7 +16,7 @@ Use enough precision to distinguish the outer planets. For 21 Earth years, examp
 
 ### B · MP4
 
-“Since I was born…” and a single Earth-years counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Leave only the long, smooth colored trail behind each planet. Fade it to fully transparent at the end of the traveled arc or three quarters of a lap, whichever is shorter. Keep the sprites sharp. No permanent rings.
+“Since I was born…” and a single Earth-years counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Leave only the long pixel trail behind each planet. It starts thick and bright, thins to one pixel, then breaks up and flickers with small glints. Let it run out at the end of the traveled arc or three quarters of a lap, whichever is shorter. Keep the sprites sharp. No permanent rings.
 
 Use a 20-second timeline. The default starts in motion, holds a gentle pace for 2.5 seconds, peaks at 7.3 seconds and eases down to a half-second hold. Integrate a smooth speed curve and normalize its area so every edit still takes the planets from birth to today. Keep the final count identical to slide A.
 
@@ -27,6 +27,7 @@ The speed graph is hidden from visitors. Add `?curve` to the address to show it 
 ## Design rules
 
 - Use a slow, dithered nebula in deep purple, red and blue that turns around a darker center, readable light type, [Alagard by Hewett Tsoi](https://www.dafont.com/alagard.font) and a small shared pixel palette. Use one hand-placed gold pixel corner, mirrored to all four, and shining stars on the page and both slides. Keep the stars and nebula still for reduced motion on the page. Verify font terms and credit the author on the site.
+- On `artistic-direction`, sprites and trails use line boil: the original drawing and two hand-made redraws take turns five times a second ([src/boil.ts](src/boil.ts), [src/trail.ts](src/trail.ts)). Add a restrained, saturated glow around bright art without washing out its color ([src/bloom.ts](src/bloom.ts)). Give Earth the thickest atmosphere, the giants a soft one, Mars a faint one and Mercury none.
 - Opus 5.6 drew the Sun and planets pixel by pixel in editable indexed grids. Check Earth and Saturn at their actual display sizes before completing the set. Save sources and PNGs. No generated images, downsampled photos, emoji substitutes or smoothing.
 - Keep the rows together. Skip card grids, badges, glass panels and unrelated motion. Keep copy to the input, results and working controls. No names of people, full dates, prompts to reflect, facts, slogans, watermarks, or exploration screens.
 - Review every extra element against the task of entering the date, reading the counts, following the motion or sharing the result. These checks draw on [Anthropic’s frontend guidance](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md) and [Supercharge Design’s UI critique](https://supercharge.design/blog/60-signs-of-ai-slop-in-ui-design).
