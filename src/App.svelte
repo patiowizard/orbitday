@@ -2,7 +2,7 @@
   import { onMount, tick } from 'svelte'
   import { dayNumber, names, today } from './astro.ts'
   import { drawStill, drawVideo, exportPng, height, orbitText, paint, width } from './render.ts'
-  import { flourish } from './scroll.ts'
+  import { corner, cornerSize } from './corner.ts'
   import { mountSky } from './sky.ts'
   import CurveEditor from './CurveEditor.svelte'
   import { compileCurve, defaultCurve, duration, type Knot } from './curve.ts'
@@ -252,15 +252,10 @@
 <canvas class="sky" aria-hidden="true" bind:this={sky}></canvas>
 <div class="corners" aria-hidden="true">
   {#each [0, 1, 2, 3] as _}
-    <svg
-      viewBox="0 0 80 80"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.45"
-      stroke-linecap="round"
-    >
-      <path d={flourish} />
-      <path d={flourish} transform="matrix(0 1 1 0 0 0)" />
+    <svg viewBox="0 0 {cornerSize} {cornerSize}">
+      {#each corner as [x, y, ink]}
+        <rect {x} {y} width="1" height="1" fill={'#' + ink.toString(16)} />
+      {/each}
     </svg>
   {/each}
 </div>

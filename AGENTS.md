@@ -4,7 +4,7 @@
 
 **Built locally.** The owner approved implementation on 24 December 2026. This is a Svelte + Vite site with a TypeScript pixel renderer shared between Canvas and a Node.js/FFmpeg video endpoint. The public release remains separate. See [PLAN.md](PLAN.md) for the agreed experience and proposed Tommy route.
 
-Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (44 tests), `npm run build` and `npm run test:e2e` (4 tests) passed. Start with `npm start` after building. WebKit browser tests passed in GitHub Actions. CI also builds the Docker image and requests an MP4 from it. Next up are physical iPhone export and Instagram import checks, then owner review of the exact deployment route.
+Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (49 tests), `npm run build` and `npm run test:e2e` (4 tests) passed. Start with `npm start` after building. WebKit browser tests passed in GitHub Actions before the nebula change, which still needs a CI run. CI also builds the Docker image and requests an MP4 from it. Next up are physical iPhone export and Instagram import checks, then owner review of the exact deployment route.
 
 ## Product contract
 
@@ -13,7 +13,7 @@ Ask only for a birthday. Return exactly two shareable 9:16 results with “Since
 - **A · Still.** Large Earth orbit total. Seven smaller rows, each with the planet's original pixel sprite, planet name and orbit count. Keep these in a single list.
 - **B · Animation.** Earth years passing at the top. All eight sprites orbit the Sun from above. Each long fading trail uses a distinct color drawn from its planet. Leave untraveled arcs blank. Keep the tail visible through the slowdown and stop. Only trace the arc traveled since birth. Use the shared 20-second speed curve with a gentle start. Display an editable graph at the right of Motion on desktop. Use the edited curve for all exports. End on the result.
 
-Keep the shared files free of user names, birth dates, controls and branding. No theme picker, storytelling, trivia, extra stats, interactive planet breakdowns, taglines or closing screen. Use a dark purple, red and blue space gradient with subtly twinkling stars. Keep stars tiny on both slides. Use two simple gold scrolls per corner and Alagard for type. No landscape, permanent orbit lines, card grids or pill badges.
+Keep the shared files free of user names, birth dates, controls and branding. No theme picker, storytelling, trivia, extra stats, interactive planet breakdowns, taglines or closing screen. Use a slow, dithered pixel nebula in dark purple, red and blue. Clouds turn around the Sun and leave a ragged darker gap behind the planets. Tune them with `flow` in `src/nebula.ts`. No smooth gradients. Keep the twinkling stars large enough to read at phone size and clear of the lettering. Use the hand-placed gold pixel corner (one swept line and a small star, drawn at the nebula's pixel size) and Alagard for type. No landscape, permanent orbit lines, card grids or pill badges.
 
 ## Quality checks
 
@@ -37,3 +37,7 @@ Keep the shared files free of user names, birth dates, controls and branding. No
 - 2026-12-24 — Owner prefers a 10-second animation with acceleration from 0–4 s and a very fast midpoint.
 - 2026-12-24 — Owner approved the build. Implemented both slides with original indexed art, Alagard and an on-demand MP4 service. No production changes.
 - 2026-12-24 — Owner replaced the first timing with a 20-second editable curve and requested dark space, tiny stars, smooth fading tails, two simple curving strokes per corner and consistent date casing.
+- 2026-12-24 — Owner rejected the smooth gradients and scroll corners. Replaced them with a drifting dithered nebula, a hand-placed pixel corner and larger stars. This supersedes the gradient, tiny stars and two-stroke scrolls.
+- 2026-12-24 — Owner loves the nebula and asked for it darker and much slower. Whole years never show “.0” in the counter.
+- 2026-12-24 — Owner tuned the speed curve in the editor and chose it as the default.
+- 2026-12-24 — Owner asked for chunkier corner pixels without the thin inner line, a slightly faster nebula, and clouds that circle the planets around a darker gap.

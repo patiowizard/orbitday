@@ -8,7 +8,6 @@
   color: #fff1cf;
   color-scheme: dark;
   --gold: #ffcf80;
-  --frame: #e4b46d;
   --cut: polygon(
     0 5px,
     5px 5px,
@@ -46,23 +45,17 @@ svg {
 }
 .sky {
   image-rendering: auto;
-  background:
-    radial-gradient(ellipse 74% 78% at -6% 85%, #57172b99, transparent),
-    radial-gradient(ellipse 73% 81% at 105% 20%, #142c67bf, transparent),
-    radial-gradient(ellipse 76% 65% at 64% 117%, #37154cab, transparent),
-    radial-gradient(ellipse 77% 62% at 15% -5%, #32124eaa, transparent), #060514;
+  background: #050412;
 }
 .corners {
   inset: 20px;
   width: auto;
   height: auto;
-  color: var(--frame);
 }
 .corners svg {
   position: absolute;
-  width: clamp(72px, 10vw, 140px);
+  width: 150px;
   aspect-ratio: 1;
-  shape-rendering: geometricPrecision;
 }
 .corners svg:nth-child(2) {
   right: 0;
@@ -410,7 +403,7 @@ p[role='alert'] {
   }
 
   .corners svg {
-    width: 64px;
+    width: 90px;
   }
   .emblem img {
     width: 104px;

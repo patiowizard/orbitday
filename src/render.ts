@@ -1,8 +1,8 @@
 import { names, periods, formatOrbits, angles } from './astro.ts'
 import { compileCurve, defaultCurve, duration } from './curve.ts'
-import { seededRandom } from './sky.ts'
+import { drawNebula, nebulaRate, rgba, seededRandom } from './nebula.ts'
 import { sprites, palette } from './art.ts'
-import { ornament } from './scroll.ts'
+import { corner } from './corner.ts'
 import { glyphs } from './glyphs.ts'
 
 // Sprites and lettering stay on the original grid. Use a finer surface for light and arcs.
@@ -35,68 +35,127 @@ function textWidth(value: string) {
   return [...value].reduce((width, c) => width + glyphs[c][0], 0)
 }
 
-// Build the sky once for both slides. Each video frame varies only the star luminance.
-function makeBackground() {
-  const sky = new Uint8ClampedArray(width * height * 4)
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      const u = x / width,
-        v = y / height
-      const red = Math.exp(-3 * ((u + 0.04) ** 2 + (v - 0.85) ** 2))
-      const blue = Math.exp(-3 * ((u - 1.05) ** 2 + (v - 0.16) ** 2))
-      const violet =
-        Math.exp(-4 * ((u - 0.1) ** 2 + (v + 0.15) ** 2)) +
-        Math.exp(-4 * ((u - 0.84) ** 2 + (v - 1.24) ** 2))
-      const i = 4 * (y * width + x)
-      sky[i] = 6 + 31 * red + 6 * blue + 21 * violet
-      sky[i + 1] = 5 + 5 * red + 16 * blue + 7 * violet
-      sky[i + 2] = 19 + 10 * red + 47 * blue + 36 * violet
-      sky[i + 3] = 255
-    }
-  const size = 94
-  const mask = ornament(size)
-  for (let i = 0; i < mask.length; i++) {
-    const alpha = mask[i]
-    if (!alpha) continue
-    const x = (i % size) + 13,
-      y = Math.floor(i / size) + 13
-    for (const xx of [x, width - 1 - x])
-      for (const yy of [y, height - 1 - y]) {
-        const p = (yy * width + xx) * 4
-        sky[p] += (240 - sky[p]) * alpha
-        sky[p + 1] += (187 - sky[p + 1]) * alpha
-        sky[p + 2] += (110 - sky[p + 2]) * alpha
-      }
+// The nebula is drawn in chunky cells, each covering 4 × 4 surface pixels.
+const cell = 4
+const clouds = new Uint32Array((width / cell) * (height / cell))
+const backdrop = new Uint8ClampedArray(width * height * 4)
+const backdropInks = new Uint32Array(backdrop.buffer)
+let backdropStep = -1
+
+function paintBackdrop(seconds: number) {
+  // Frames between two cloud steps share the same sky.
+  const step = Math.floor(seconds * nebulaRate + 1e-6)
+  if (step === backdropStep) return
+  backdropStep = step
+  const columns = width / cell
+  // The Sun sits at 270, 546, so the clouds circle it.
+  drawNebula(clouds, columns, height / cell, seconds, 58, 270 / cell, 546 / cell)
+  for (let y = 0; y < height; y++) {
+    const row = Math.floor(y / cell) * columns
+    for (let x = 0; x < width; x++) backdropInks[y * width + x] = rgba(clouds[row + (x >> 2)])
   }
-  return sky
+  // Corner pixels are the same size as the nebula cells.
+  const rows = height / cell
+  for (const [px, py, color] of corner)
+    for (const x of [px + 3, columns - 4 - px])
+      for (const y of [py + 3, rows - 4 - py])
+        for (let i = 0; i < cell * cell; i++)
+          backdropInks[(y * cell + (i >> 2)) * width + x * cell + (i & 3)] = rgba(color)
 }
-const backdrop = makeBackground()
-const random = seededRandom(7126)
-const stars = Array.from({ length: 320 }, () => ({
-  x: 3 + Math.floor(random() * (width - 6)),
-  y: 3 + Math.floor(random() * (height - 6)),
-  phase: random() * tau,
-  rate: 0.7 + random() * 1.4,
-  alpha: 0.18 + random() ** 2 * 0.56,
-  ink: random() < 0.45 ? 0xabc6ff : 0xffebdb,
-}))
+
+type Star = {
+  x: number
+  y: number
+  size: number
+  rays: number
+  phase: number
+  rate: number
+  alpha: number
+  ink: number
+}
+
+// Stars that shine stay out of the lettering, the corners and anything in `busy`.
+function makeStars(seed: number, busy: (x: number, y: number) => boolean) {
+  const random = seededRandom(seed)
+  const tints = [0xfff3d6, 0xffd9b8, 0xd9d0ff, 0xb9d2ff, 0xffffff]
+  const stars: Star[] = []
+  const add = (count: number, size: () => number, rays: () => number, gap: number) => {
+    for (let placed = 0, tries = 0; placed < count && tries < 4000; tries++) {
+      const x = 8 + Math.floor(random() * (width - 16)),
+        y = 8 + Math.floor(random() * (height - 16))
+      const nearCorner = Math.min(x, width - x) < 142 && Math.min(y, height - y) < 142
+      const inHeading = Math.abs(x - width / 2) < 165 && y > 80 && y < 262
+      // Even a speck would look like a stray pixel on the large number or the corner star.
+      const onNumber =
+        Math.abs(x - width / 2) < 64 && ((y > 146 && y < 208) || (y > 264 && y < 326))
+      const inCorner = Math.min(x, width - x) < 66 && Math.min(y, height - y) < 66
+      if (onNumber || inCorner) continue
+      if (gap && (nearCorner || inHeading || busy(x, y))) continue
+      if (stars.some((star) => Math.hypot(star.x - x, star.y - y) < (star.rays ? 46 : gap)))
+        continue
+      stars.push({
+        x,
+        y,
+        size: size(),
+        rays: rays(),
+        phase: random() * tau,
+        rate: 1 + random() * 1.5,
+        alpha: gap ? 0.95 : 0.4 + random() * 0.45,
+        ink: tints[Math.floor(random() * tints.length)],
+      })
+      placed++
+    }
+  }
+  add(
+    13,
+    () => 2.7 + random() * 0.9,
+    () => 21 + random() * 14,
+    80,
+  )
+  add(
+    34,
+    () => 2 + random() * 0.7,
+    () => 0,
+    26,
+  )
+  add(
+    150,
+    () => 0.95 + random() * 0.6,
+    () => 0,
+    0,
+  )
+  return stars
+}
+const motionStars = makeStars(7126, (x, y) => Math.hypot(x - 270, y - 546) < 252)
+const stillStars = makeStars(4419, (x, y) => x > 40 && x < 500 && y > 262 && y < 884)
 
 class Frame {
-  data = backdrop.slice()
-  constructor(seconds = 0) {
-    for (const star of stars) {
-      const a = star.alpha * (0.78 + 0.22 * Math.sin(star.phase + seconds * star.rate))
-      this.light(star.x, star.y, star.ink, a)
-      if (star.alpha > 0.4) {
-        for (const [dx, dy] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ])
-          this.light(star.x + dx, star.y + dy, star.ink, a * 0.28)
+  data: Uint8ClampedArray<ArrayBuffer>
+  constructor(stars: Star[], seconds = 0) {
+    paintBackdrop(seconds)
+    this.data = backdrop.slice()
+    for (const star of stars) this.shine(star, seconds)
+  }
+  // A round core with a soft glow. The largest stars also flare into four thin rays.
+  shine({ x, y, size, rays, phase, rate, alpha, ink }: Star, seconds: number) {
+    const pulse = 0.5 + 0.5 * Math.sin(phase + seconds * rate)
+    const glow = size * (rays ? 5.5 : 3)
+    const length = rays * (0.5 + 0.5 * pulse)
+    const strength = alpha * (rays ? 0.86 + 0.14 * pulse : 0.62 + 0.38 * pulse)
+    const reach = Math.ceil(Math.max(glow, length))
+    for (let dy = -reach; dy <= reach; dy++)
+      for (let dx = -reach; dx <= reach; dx++) {
+        if (x + dx < 0 || x + dx >= width || y + dy < 0 || y + dy >= height) continue
+        const across = Math.min(Math.abs(dx), Math.abs(dy))
+        const distance = Math.sqrt(dx * dx + dy * dy)
+        if (distance >= glow && across > 2) continue
+        const core = Math.max(0, Math.min(1, size + 0.5 - distance))
+        const halo = 0.42 * Math.max(0, 1 - distance / glow) ** 2
+        const along = 1 - Math.max(Math.abs(dx), Math.abs(dy)) / (length || 1)
+        const ray = along > 0 ? along * Math.max(0, 1 - across / (0.35 + 2 * along ** 2)) : 0
+        const light = Math.min(1, Math.max(core, ray) + halo) * strength
+        if (light > 0.01) this.light(x + dx, y + dy, core > 0.6 && rays ? 0xfffdf4 : ink, light)
       }
-    }
   }
   dot(x: number, y: number, color: number, alpha = 1) {
     const left = Math.round(x) * 2,
@@ -160,7 +219,7 @@ export function orbitText(index: number, days: number) {
 }
 
 export function drawStill(birthDay: number, endDay: number) {
-  const f = new Frame(),
+  const f = new Frame(stillStars),
     days = endDay - birthDay
   const earth = formatOrbits(days / periods[2])
   f.text('Since I was born...', 135, 49)
@@ -202,6 +261,12 @@ const arcs = radii.map((r) => {
   return pixels
 })
 
+/** The running count, without a trailing .0 on whole years. */
+export function yearCounter(value: number, days: number, fraction: number) {
+  if (fraction >= 1 || days === 0) return formatOrbits(days / periods[2])
+  return value.toFixed(days < periods[2] ? 2 : 1).replace(/\.0+$/, '')
+}
+
 export function drawVideo(
   birthDay: number,
   endDay: number,
@@ -209,18 +274,13 @@ export function drawVideo(
   timing = standardTiming,
 ) {
   const fraction = timing.progress(seconds)
-  const f = new Frame(Math.min(seconds, duration))
+  const f = new Frame(motionStars, Math.min(seconds, duration))
   const elapsed = (endDay - birthDay) * fraction
   const start = angles(birthDay),
     now = angles(birthDay + elapsed)
   const previous = angles(birthDay + (endDay - birthDay) * timing.progress(seconds - 1 / 30))
   f.text('Since I was born...', 135, 49)
-  // A stable number of decimal places keeps the counter from jumping at whole years.
-  const value = elapsed / periods[2]
-  const years =
-    fraction >= 1 || endDay === birthDay
-      ? formatOrbits(value)
-      : value.toFixed(endDay - birthDay < periods[2] ? 2 : 1)
+  const years = yearCounter(elapsed / periods[2], endDay - birthDay, fraction)
   f.text(years, 135, 76, gold, 2)
   f.text(Number(years) === 1 ? 'Earth year' : 'Earth years', 135, 110)
   f.sprite('Sun', cx, cy)

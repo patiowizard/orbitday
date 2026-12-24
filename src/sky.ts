@@ -1,11 +1,16 @@
-// Stable positions keep the sky still while individual stars breathe.
-export function seededRandom(seed: number) {
-  return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-}
+import { drawNebula, nebulaRate, rgba, seededRandom } from './nebula.ts'
 
+const cell = 4
+
+// Stable positions keep the stars in place while the clouds drift behind them.
 export function mountSky(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('2d')!
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const clouds = document.createElement('canvas')
+  const cloudContext = clouds.getContext('2d')!
+  let cloudPixels: ImageData
+  let cloudInks: Uint32Array
+  let cloudStep = -1
   let next = 0
   let last = 0
   const stars: {
@@ -17,11 +22,26 @@ export function mountSky(canvas: HTMLCanvasElement) {
     tint: string
     rays: boolean
   }[] = []
+  function drawClouds(seconds: number) {
+    const step = Math.floor(seconds * nebulaRate)
+    if (step !== cloudStep) {
+      cloudStep = step
+      const { width, height } = clouds
+      const scale = Math.max(48, Math.min(105, width * 0.32))
+      drawNebula(cloudInks, width, height, seconds, scale, width / 2, height * 0.47)
+      const pixels = new Uint32Array(cloudPixels.data.buffer)
+      for (let i = 0; i < pixels.length; i++) pixels[i] = rgba(cloudInks[i])
+      cloudContext.putImageData(cloudPixels, 0, 0)
+    }
+    context.globalAlpha = 1
+    context.imageSmoothingEnabled = false
+    context.drawImage(clouds, 0, 0, clouds.width * cell, clouds.height * cell)
+  }
   function draw(now: number) {
     if (!reduced.matches && !document.hidden) next = requestAnimationFrame(draw)
     if (now - last < 40 && now !== 0) return
     last = now
-    context.clearRect(0, 0, innerWidth, innerHeight)
+    drawClouds(now / 1000)
     for (const { x, y, size, phase, rate, tint, rays } of stars) {
       const pulse = Math.sin(phase + rate * now)
       const shine = (0.5 + 0.5 * pulse) ** 3
@@ -66,6 +86,11 @@ export function mountSky(canvas: HTMLCanvasElement) {
     canvas.width = Math.round(w * ratio)
     canvas.height = Math.round(h * ratio)
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    clouds.width = Math.ceil(w / cell)
+    clouds.height = Math.ceil(h / cell)
+    cloudPixels = cloudContext.createImageData(clouds.width, clouds.height)
+    cloudInks = new Uint32Array(clouds.width * clouds.height)
+    cloudStep = -1
     const random = seededRandom(57229)
     const tints = ['#ffcba6', '#d3c9ff', '#b1caff', '#f6eafb', '#fff6da']
     stars.length = 0
