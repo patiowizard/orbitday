@@ -4,7 +4,7 @@
 
 **Built locally.** The owner approved implementation on 24 December 2026. This is a Svelte + Vite site with a TypeScript pixel renderer shared between Canvas and a Node.js/FFmpeg video endpoint. The public release remains separate. See [PLAN.md](PLAN.md) for the agreed experience and proposed Tommy route.
 
-Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (38 tests), `npm run build` and `npm run test:e2e` (3 tests) passed. Start with `npm start` after building. CI includes WebKit and Docker. Neither is available for full verification on this workstation. Next up are physical iPhone export and Instagram import checks, then owner review of the exact deployment route.
+Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (38 tests), `npm run build` and `npm run test:e2e` (3 tests) passed. Start with `npm start` after building. WebKit browser tests passed in GitHub Actions. CI also builds the Docker image and requests an MP4 from it. Next up are physical iPhone export and Instagram import checks, then owner review of the exact deployment route.
 
 ## Product contract
 
