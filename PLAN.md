@@ -4,7 +4,7 @@
 
 ## One input, two slides
 
-Ask “When were you born?” with a date field and a **Show** button. Show the still first. Swipe or use accessible controls to switch to the animation. Save or share either file independently. Controls stay outside both exports. Keep the birthday on the device.
+Ask “When were you born?” with a date field and a **Show** button. Show the still first. Swipe or use accessible controls to switch to the animation. Save or share either file independently. Controls stay outside both exports. Calculate the results and play the animation on the device. Only a request to export the video contacts Tommy with the dates.
 
 ### A · PNG
 
@@ -14,11 +14,11 @@ Use enough precision to distinguish the outer planets. For 21 Earth years, examp
 
 ### B · MP4
 
-“Since I was born…” and a single Earth-years counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Each planet leaves a trail. The counter and all eight positions follow the same clock. Hold the final positions and number, then stop.
+“Since I was born…” and a single Earth-years counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Give each planet a distinct color sampled from its sprite. Use it for a faint orbit line and a brighter trail that follows the same curve directly behind the sprite. Let the tail fade with distance. For example, Earth leaves blue, Mars rust red and Neptune indigo. Keep the trails thin enough that neighboring paths stay distinct. The counter and all eight positions follow the same clock. Hold the final positions and number, then stop.
 
 Proposed timing is 14 seconds of motion and a one-second hold. Ease in from rest, reach peak speed halfway and ease all the way back to rest. For normalized time u, elapsed fraction is `6u⁵ − 15u⁴ + 10u³`. Its speed is a symmetric bell. For 21 years, the last three Earth orbits take about four seconds in total, with about 2.6 seconds for the last one alone.
 
-Keep sprites visible at peak speed. Sample the arc between frames to draw a continuous trail, including when Mercury crosses the starting angle. Check for strobing or apparent backward motion on a phone and in the saved video. The last frame must match A's Earth value. No cutaway, closing message or extra slide.
+Keep sprites visible at peak speed. Limit trail length along the orbit so fast planets retain a visible head and tail. Sample the arc between frames to draw a continuous trail, including when Mercury crosses the starting angle. Check for strobing or apparent backward motion on a phone and in the saved video. The last frame must match A's Earth value. No cutaway, closing message or extra slide.
 
 ## Design rules
 
@@ -29,22 +29,31 @@ Keep sprites visible at peak speed. Sample the arc between frames to draw a cont
 
 ## Implementation after approval
 
-1. **Page and art.** [Svelte, Vite](https://svelte.dev/docs/svelte/getting-started) and strict TypeScript for one static page. Canvas 2D for both portrait exports. Start at 270 × 480 and scale exactly 4× to 1080 × 1920. Keep text clear of Story controls. Include accessible text, keyboard navigation and tap-to-play for reduced motion.
+1. **Page and art.** [Svelte, Vite](https://svelte.dev/docs/svelte/getting-started) and strict TypeScript for one static page. Use a shared TypeScript pixel buffer for the animation. Canvas 2D displays it in the browser and exports the still. Start at 270 × 480 and scale exactly 4× to 1080 × 1920. Keep text clear of Story controls. Include accessible text, keyboard navigation and tap-to-play for reduced motion.
 2. **One calculation.** Use the visitor's local calendar date for today, normalize both dates to noon UTC and calculate fractional orbits from elapsed days and [JPL mean orbital periods](https://ssd.jpl.nasa.gov/planets/phys_par.html). Compute approximate angles from [JPL elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html) within their 1800–2050 range. Use compact ring spacing and exaggerated planet sizes. Verify sample dates against [Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) during development. No live lookups, accounts, analytics or database.
-3. **Export early.** Test silent H.264 MP4 on a physical iPhone in Safari using [WebCodecs](https://developer.mozilla.org/en-US/docs/Web/API/VideoEncoder/isConfigSupported_static) and [Mediabunny](https://mediabunny.dev/guide/quick-start). Try [MediaRecorder](https://webkit.org/blog/11353/mediarecorder-api/) where supported. Offer [file sharing](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share) on a user tap and download otherwise. Check Instagram import manually. Keep the still and in-page animation available if encoding fails. No upload fallback without approval.
-4. **Verify.** Test leap days, future dates, newborns, fractional ages, very fast orbits and consistent rounding across slides. Check decoded video frames, small screens, accessibility and absence of dates in requests, storage, metadata and filenames. Orbit counts can still suggest a birthday. Run type checks, Vitest, Playwright and a production build before release.
+3. **Video export on Tommy.** Use one MP4 encoder for all devices. A small Node.js endpoint runs the same TypeScript timeline and pixel drawing code as the preview. Feed frames to [FFmpeg](https://ffmpeg.org/ffmpeg-codecs.html#libx264_002c-libx264rgb) at a fixed frame rate, scale with nearest-neighbor sampling and return a silent H.264 MP4. Start with CPU encoding and one render at a time. Limit request frequency and render duration. Cancel abandoned jobs. No queue service or GPU access needed for the first test.
+4. **Privacy and sharing.** Explain next to the video export control that the server uses the dates to create the file. Send the birth date and the preview's end date only on that action via an HTTPS POST body. Validate the dates and keep all render settings fixed. Never log request bodies or put dates in URLs, filenames or metadata. Disable response caching. Keep temporary files in memory-backed storage and clean up on success, failure or cancellation. Offer [file sharing](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share) on a fresh tap when ready, plus download. PNG export stays local.
+5. **Verify.** Test leap days, future dates, newborns, fractional ages and matching counts on both slides. Compare the preview and decoded video at the start, peak speed and end. Check trail placement and color after compression. Time a full render on Tommy before launch. Test failure, retry, privacy, cleanup, iPhone Safari save/share and Instagram import. Run type checks, Vitest, Playwright and a production build before release.
+
+### If the video fails
+
+Show the code, a short message and a retry action beside the export control. Keep the animation, date and PNG available. Never put errors in the slides.
+
+| Code | Message |
+| --- | --- |
+| `VIDEO_BUSY` | Another video is rendering. Try again shortly. |
+| `VIDEO_ENCODE` | Couldn’t create the MP4. Try again. |
+| `VIDEO_TIMEOUT` | The video took too long. Try again. |
+| `VIDEO_NETWORK` | Couldn’t reach the server. Check your connection. |
 
 ## Deployment on Tommy
 
 Read-only checks on 24 December found SSH working, the tunnel connector and Nginx Proxy Manager running, no matching hostname or wildcard in Cloudflare, and no observed TCP listener on candidate port 4175. Recheck at release. Nothing is reserved.
 
-1. Package the built files in a small non-root static web image tagged with the Git commit. Transfer over SSH. Use a matching Unraid Docker Manager template in the Websites group, bridge networking and a proposed host mapping of 4175 to 8080. No persistent app data or new router forward. Verify local health, template editability and restart behavior.
+1. Package the static site, Node.js endpoint and FFmpeg in one non-root image tagged with the Git commit. Serve both the page and the export endpoint on the same origin. Limit container CPU and memory. Transfer over SSH. Use a matching Unraid Docker Manager template in the Websites group, bridge networking and a proposed host mapping of 4175 to 8080. No persistent app data or new router forward. Verify local health, template editability and restart behavior.
 2. Prefer the existing [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/) with a public HTTPS hostname pointing to the server's LAN HTTP service on the approved port. The available Cloudflare credential covers DNS only. The owner would add the published application route in Zero Trust. Check whether that creates the proxied CNAME before making a separate record. The alternative is the existing Nginx Proxy Manager with TLS and DNS-only routing, which needs a plan for home IP changes.
-3. Follow the local Tommy runbook. Confirm the port, access method, template and exact DNS change with the owner, back up before writes and keep infrastructure details outside this repo. Verify external HTTPS, DNS, assets and mobile export. Retain the last working image and template for rollback. For a failed first launch, withdraw the new public route with owner approval.
+3. Follow the local Tommy runbook. Confirm the port, access method, template and exact DNS change with the owner, back up before writes and keep infrastructure details outside this repo. Verify external HTTPS, DNS, assets and mobile export through the public route, including render timeouts and cache behavior. Retain the last working image and template for rollback. For a failed first launch, withdraw the new public route with owner approval.
 
-## Choices to confirm
+## Review status
 
-- Proposed endpoint is today, including fractional Earth years. The alternative is stopping at the last birthday.
-- Proposed trails are short and fading. The alternative is keeping each path drawn.
-
-The two-slide scope is settled. The owner will review the plan before implementation. Deployment stays manual and separate.
+The two-slide scope and planet-matched trails are settled. Assume both slides run through today, including fractional Earth years. The timing, fading tails and on-demand server export are proposed defaults. The owner will review the plan before implementation. Deployment stays manual and separate.
