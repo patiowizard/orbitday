@@ -1,11 +1,11 @@
-// Writes every sprite in src/art.ts to public/sprites/<Name>.png at 1x and its two
-// redraws from src/boil.ts to <Name>-2.png and <Name>-3.png, then
+// Writes every body in src/art.ts to public/sprites/<Name>.png at 1x and one full turn
+// from src/spin.ts to <Name>-spin.png, with the frames side by side. Then
 // decodes each file and compares it with the source grid pixel by pixel.
 // Run: node scripts/export-art.mjs (Node 22.18+; add --check to verify only)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
-import { palette } from '../src/art.ts';
-import { frames } from '../src/boil.ts';
+import { faces, palette } from '../src/art.ts';
+import { spinFrame, turnSteps } from '../src/spin.ts';
 
 const outDir = new URL('../public/sprites/', import.meta.url);
 const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -61,8 +61,10 @@ function decode(png) {
 }
 
 mkdirSync(outDir, { recursive: true });
-const drawings = Object.entries(frames).flatMap(([name, redraws]) =>
-  redraws.map((rows, i) => [i ? `${name}-${i + 1}` : name, rows]));
+const drawings = Object.keys(faces).flatMap((name) => {
+  const turn = Array.from({ length: turnSteps(name) }, (_, step) => spinFrame(name, step));
+  return [[name, turn[0]], [`${name}-spin`, turn[0].map((_, y) => turn.map((rows) => rows[y]).join(''))]];
+});
 for (const [name, rows] of drawings) {
   const file = new URL(`${name}.png`, outDir);
   const rgba = toRgba(name, rows);

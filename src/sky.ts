@@ -3,8 +3,8 @@ import { drawNebula, nebulaRate, rgba, seededRandom } from './nebula.ts'
 const cell = 4
 
 // Stable positions keep the stars in place while the clouds drift behind them.
-export function mountSky(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext('2d')!
+export function mountSky(canvas: HTMLCanvasElement, playing: () => boolean) {
+  const context = canvas.getContext('2d', { alpha: false })!
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const clouds = document.createElement('canvas')
   const cloudContext = clouds.getContext('2d')!
@@ -39,7 +39,9 @@ export function mountSky(canvas: HTMLCanvasElement) {
   }
   function draw(now: number) {
     if (!reduced.matches && !document.hidden) next = requestAnimationFrame(draw)
-    if (now - last < 40 && now !== 0) return
+    // On phones the slide covers most of the viewport. Keep its own sky animated
+    // without repainting the full-screen layer underneath it during playback.
+    if (now !== 0 && (now - last < 40 || (playing() && innerWidth <= 600))) return
     last = now
     drawClouds(now / 1000)
     for (const { x, y, size, phase, rate, tint, rays } of stars) {

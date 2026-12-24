@@ -42,7 +42,7 @@ describe('speed curve validation', () => {
     const curve = [
       [0, 0],
       [8, 2],
-      [20, 0],
+      [13, 0],
     ]
     expect(parseVideoDates(json(curve), today)?.curve).toEqual(curve)
   })
@@ -52,7 +52,7 @@ describe('speed curve validation', () => {
       [],
       [
         [0, 0],
-        [20, 0],
+        [13, 0],
       ],
       [
         [0, 0],
@@ -61,7 +61,7 @@ describe('speed curve validation', () => {
       [
         [0, 1],
         [7, -1],
-        [20, 1],
+        [13, 1],
       ],
       'curve',
     ]) {

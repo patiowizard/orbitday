@@ -1,15 +1,15 @@
 export type Knot = [number, number]
 
-export const duration = 20
+export const duration = 13
 export const defaultCurve: Knot[] = [
   [0, 0.27],
-  [2.5, 0.3],
-  [5.1, 0.91],
-  [7.3, 1.65],
-  [12.9, 1.07],
-  [15.1, 0.39],
-  [19.5, 0],
-  [20, 0],
+  [1.625, 0.3],
+  [3.315, 0.91],
+  [4.745, 1.65],
+  [8.385, 1.07],
+  [9.815, 0.39],
+  [12.675, 0],
+  [duration, 0],
 ]
 
 export function validCurve(input: unknown): input is Knot[] {

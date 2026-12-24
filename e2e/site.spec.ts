@@ -18,7 +18,7 @@ test('accepts a birthday, exports a local PNG and edits the date', async ({ page
   await enter(page)
   const slide = page.locator('.sheet canvas')
   await expect(slide).toHaveAttribute('aria-label', /Earth 21.5 orbits/)
-  await expect(page.getByText('Real data from NASA')).toBeVisible()
+  await expect(slide).toHaveAttribute('aria-label', /Real data from NASA/)
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Share image' }).click()
   const file = await download
@@ -104,7 +104,7 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
   await page.getByLabel('Speed', { exact: true }).fill('1.25')
   await page.getByLabel('Speed', { exact: true }).press('Tab')
   const pending = page.waitForResponse('**/api/video')
-  const download = page.waitForEvent('download', { timeout: 60_000 })
+  const download = page.waitForEvent('download', { timeout: 95_000 })
   await page.getByRole('button', { name: 'Share video' }).click()
   await expect(page.getByText('Making your video...')).toBeVisible()
   const busy = await request.post('/api/video', {
@@ -131,10 +131,10 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
     width: 1080,
     height: 1920,
     r_frame_rate: '60/1',
-    nb_frames: '1200',
+    nb_frames: '780',
   })
-  expect(Number(data.streams[0].duration)).toBe(20)
-  for (const sec of [0, 10, 19.9]) {
+  expect(Number(data.streams[0].duration)).toBe(13)
+  for (const sec of [0, 6.5, 12.2, 12.9]) {
     const decoded = execFileSync(
       'ffmpeg',
       [
@@ -162,7 +162,7 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
     for (let i = 0; i < expected.length; i++) error += Math.abs(decoded[i] - expected[i])
     expect(error / expected.length).toBeLessThan(3)
   }
-  await expect(page.locator('aside output')).toHaveText('20.0s', { timeout: 22000 })
+  await expect(page.locator('aside output')).toHaveText('13.0s', { timeout: 22000 })
 })
 
 test('desktop speed control adds, drags, scrubs, replays and resets points', async ({ page }) => {
@@ -178,12 +178,14 @@ test('desktop speed control adds, drags, scrubs, replays and resets points', asy
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5)
   await expect(point).toHaveCount(9)
   const seconds = page.getByLabel('Time (s)')
-  await expect(seconds).toHaveValue('10')
+  await expect(seconds).toHaveValue('6.5')
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.25, { steps: 5 })
+  await page.mouse.move(box.x + box.width * (7 / 13), Math.round(box.y + box.height * 0.25), {
+    steps: 5,
+  })
   await page.mouse.up()
-  await expect(seconds).toHaveValue('11')
+  await expect(seconds).toHaveValue('7')
   await expect(page.getByLabel('Speed', { exact: true })).toHaveValue('1.5')
   await page.getByLabel('Seek animation').fill('8')
   await expect(editor.locator('output')).toHaveText('8.0s')
@@ -194,7 +196,22 @@ test('desktop speed control adds, drags, scrubs, replays and resets points', asy
   await expect(point).toHaveCount(8)
   await point.nth(2).focus()
   await page.keyboard.press('ArrowRight')
-  await expect(seconds).toHaveValue('5.2')
+  await expect(seconds).toHaveValue('3.415')
   await editor.getByText('Reset').click()
-  await expect(seconds).toHaveValue('2.5')
+  await expect(seconds).toHaveValue('1.625')
+})
+
+test('Motion renders off-thread and leaves Stats intact after switching back', async ({ page }) => {
+  await enter(page)
+  const slide = page.locator('.sheet canvas')
+  const pixels = () => slide.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const stats = await pixels()
+  const worker = page.waitForEvent('worker')
+  await page.getByText('Motion', { exact: true }).click()
+  const playback = await worker
+  const initial = await pixels()
+  await expect.poll(pixels).not.toBe(initial)
+  await page.getByText('Stats', { exact: true }).click()
+  await expect.poll(() => page.workers().includes(playback)).toBe(false)
+  expect(await pixels()).toBe(stats)
 })

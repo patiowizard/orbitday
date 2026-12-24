@@ -1,5 +1,5 @@
 import { palette } from './art.ts'
-import { boilRate } from './boil.ts'
+import { stepAt } from './spin.ts'
 import { seededRandom } from './nebula.ts'
 
 const tau = 2 * Math.PI
@@ -10,7 +10,7 @@ const ramps = ['abcd', 'fghi', 'lmno', 'tuvw', 'ACDE', 'GLMN', 'OQRS', 'TUVW'].m
   [...keys].map(ink),
 )
 const spark = 0xfffdf0
-// The texture has three drawings and cycles like the planets do.
+// The texture has three drawings and changes on the same beat as the planets.
 const drawings = 3
 
 type Cell = { x: number; y: number; angle: number; offset: number; grain: number[]; wave: number[] }
@@ -37,7 +37,7 @@ function makeOrbit(radius: number, cx: number, cy: number, seed: number) {
       const grain = bends.map(() => random())
       cells.push({ x: cx + x, y: cy + y, angle, offset, grain, wave })
     }
-  const glints: Glint[] = Array.from({ length: Math.round(8 + radius * 0.42) }, () => {
+  const glints: Glint[] = Array.from({ length: Math.round(2 + radius * 0.08) }, () => {
     const angle = random() * tau - Math.PI
     const r = radius + (random() - 0.5) * 7
     return {
@@ -46,7 +46,7 @@ function makeOrbit(radius: number, cx: number, cy: number, seed: number) {
       angle,
       phase: random() * tau,
       rate: 2.5 + random() * 3.5,
-      big: random() < 0.3,
+      big: random() < 0.1,
     }
   })
   return { cells, glints }
@@ -62,7 +62,7 @@ export function makeTrails(radii: number[], cx: number, cy: number) {
     const { cells, glints } = orbits[index]
     const ramp = ramps[index]
     const phase = now % tau
-    const drawing = (Math.floor(seconds * boilRate + 1e-6) + index) % drawings
+    const drawing = (stepAt(seconds) + index) % drawings
     for (const { x, y, angle, offset, grain, wave } of cells) {
       const behind = (phase - angle + 2 * tau) % tau
       if (behind >= length) continue

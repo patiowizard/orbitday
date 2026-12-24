@@ -1,11 +1,14 @@
+import { credit } from './credit.ts'
 import { names, periods, formatOrbits, angles } from './astro.ts'
 import { compileCurve, defaultCurve, duration } from './curve.ts'
 import { drawNebula, nebulaRate, rgba, seededRandom } from './nebula.ts'
 import { palette } from './art.ts'
-import { boilFrame, frames } from './boil.ts'
+import { spinFrame, stepAt, turnSteps } from './spin.ts'
 import { Bloom } from './bloom.ts'
-import { makeTrails } from './trail.ts'
+import { makeTrails, type Plot } from './trail.ts'
 import { corner } from './corner.ts'
+import { drawFireworks, shineAt } from './finale.ts'
+import { scenery } from './scene.ts'
 import { glyphs } from './glyphs.ts'
 
 // Sprites and lettering stay on the original grid. Use a finer surface for light and arcs.
@@ -14,7 +17,8 @@ export const width = 540,
 const standardTiming = compileCurve(defaultCurve)
 const ivory = 0xfff1c8,
   gold = 0xf6c276,
-  bronze = 0x9c704f
+  bronze = 0x9c704f,
+  dim = 0x9a8fb5
 const tau = 2 * Math.PI
 
 const radii = [22, 35, 48, 61, 76, 92, 107, 121]
@@ -23,20 +27,23 @@ const inks = Object.fromEntries(
   Object.entries(palette).map(([symbol, hex]) => [symbol, parseInt(hex.slice(1), 16)]),
 )
 type Drawing = { cells: [number, number, number][]; w: number; h: number }
-const drawings: Record<string, Drawing[]> = Object.fromEntries(
-  Object.entries(frames).map(([name, redraws]) => [
-    name,
-    redraws.map((rows) => ({
-      cells: rows.flatMap((row, y) =>
-        [...row].flatMap((symbol, x): [number, number, number][] =>
-          symbol === '.' ? [] : [[x, y, inks[symbol]]],
-        ),
+// Built the first time each step is shown.
+const drawings: Record<string, Drawing[]> = {}
+function drawingAt(name: string, seconds: number) {
+  const step = stepAt(seconds) % turnSteps(name)
+  const turn = (drawings[name] ??= [])
+  if (turn[step]) return turn[step]
+  const rows = spinFrame(name, step)
+  return (turn[step] = {
+    cells: rows.flatMap((row, y) =>
+      [...row].flatMap((symbol, x): [number, number, number][] =>
+        symbol === '.' ? [] : [[x, y, inks[symbol]]],
       ),
-      w: rows[0].length,
-      h: rows.length,
-    })),
-  ]),
-)
+    ),
+    w: rows[0].length,
+    h: rows.length,
+  })
+}
 
 // Air around each body. Thick on Earth and the giants, barely there on Mars, none on Mercury.
 // `glow` is how much light the body itself spills.
@@ -117,7 +124,8 @@ function makeStars(
       const onNumber = Math.abs(x - width / 2) < 130 && number(y)
       const inCorner = Math.min(x, width - x) < 66 && Math.min(y, height - y) < 66
       if (onNumber || inCorner) continue
-      if (gap && (nearCorner || inHeading || busy(x, y))) continue
+      const inCredit = Math.abs(x - width / 2) < 172 && y > 876 && y < 940
+      if (gap && (nearCorner || inHeading || inCredit || busy(x, y))) continue
       if (stars.some((star) => Math.hypot(star.x - x, star.y - y) < (star.rays ? 46 : gap)))
         continue
       stars.push({
@@ -160,7 +168,11 @@ const motionStars = makeStars(
 )
 const stillStars = makeStars(
   4419,
-  (x, y) => x > 40 && x < 500 && y > 230 && y < 884,
+  (x, y) =>
+    (x > 40 && x < 500 && y > 230 && y < 884) ||
+    // The Sun and Earth's path.
+    (Math.abs(x - width / 2) < 140 && y < 80) ||
+    (y > 120 && y < 220),
   (y) => y > 262 && y < 362,
 )
 
@@ -172,25 +184,32 @@ let sky: { stars: Star[]; step: number; data: Uint8ClampedArray; light: Float32A
 class Frame {
   data: Uint8ClampedArray<ArrayBuffer>
   seconds: number
-  constructor(stars: Star[], seconds = 0) {
+  constructor(stars: Star[], seconds = 0, target = new Uint8ClampedArray(width * height * 4)) {
+    this.data = target
     this.seconds = seconds
     const step = Math.floor(seconds * skyRate + 1e-6)
     if (sky?.stars === stars && sky.step === step) {
-      this.data = sky.data.slice()
+      this.data.set(sky.data)
       bloom.restore(sky.light)
       return
     }
     seconds = step / skyRate
     paintBackdrop(seconds)
     bloom.clear()
-    this.data = backdrop.slice()
+    this.data.set(backdrop)
     // The gold corners breathe slowly.
     const pulse = 1.15 + 0.25 * Math.sin(seconds * 1.7)
     for (const [px, py, color] of corner)
       for (const x of [px + 3, width / cell - 4 - px])
         for (const y of [py + 3, height / cell - 4 - py]) bloom.add(x * 2, y * 2, color, 4 * pulse)
     for (const star of stars) this.shine(star, seconds)
-    sky = { stars, step, data: this.data.slice(), light: bloom.save() }
+    if (!sky) sky = { stars, step, data: this.data.slice(), light: bloom.save() }
+    else {
+      sky.stars = stars
+      sky.step = step
+      sky.data.set(this.data)
+      bloom.save(sky.light)
+    }
   }
   // A round core with a soft glow. The largest stars also flare into four thin rays.
   shine({ x, y, size, rays, phase, rate, alpha, ink }: Star, seconds: number) {
@@ -259,14 +278,13 @@ class Frame {
   }
   /** One step of a body's motion blur. */
   ghost(name: string, x: number, y: number, opacity: number) {
-    const { w, h, cells } = drawings[name][0]
+    const { w, h, cells } = drawingAt(name, this.seconds)
     const left = Math.round(x - w / 2),
       top = Math.round(y - h / 2)
     for (const [px, py, color] of cells) this.dot(left + px, top + py, color, opacity)
   }
   sprite(name: string, x: number, y: number, scale = 1) {
-    // Offset each body so they never all redraw on the same beat.
-    const { w, h, cells } = drawings[name][boilFrame(this.seconds, name.length)]
+    const { w, h, cells } = drawingAt(name, this.seconds)
     const left = Math.round(x - (w * scale) / 2),
       top = Math.round(y - (h * scale) / 2)
     const { radius, ink, alpha, deep, glow } = air[name]
@@ -292,6 +310,39 @@ class Frame {
           bloom.add(left + px * scale + i, top + py * scale + j, color, glow)
         }
   }
+  /** Light crosses a planet once and flares off its bright side. */
+  gleam(name: string, x: number, y: number, age: number) {
+    const { w, h, cells } = drawingAt(name, this.seconds)
+    const left = Math.round(x - w / 2),
+      top = Math.round(y - h / 2)
+    const front = age * (w + h + 10) - 5
+    for (const [px, py] of cells) {
+      const near = 1 - Math.abs(px + py - front) / 5
+      if (near <= 0) continue
+      this.dot(left + px, top + py, 0xfffdf0, Math.min(1, near * 1.6))
+      bloom.add(left + px, top + py, 0xfffdf0, 3 * near)
+    }
+    const flare = Math.sin(age * Math.PI) ** 0.7
+    const size = Math.round(flare * 8)
+    const sx = Math.round(x - w * 0.28),
+      sy = Math.round(y - h * 0.3)
+    for (let d = -size; d <= size; d++) {
+      const alpha = flare * (1 - Math.abs(d) / (size + 1))
+      this.dot(sx + d, sy, 0xfffdf0, alpha)
+      this.dot(sx, sy + d, 0xfffdf0, alpha)
+      bloom.add(sx + d, sy, 0xfff1c8, 6 * alpha)
+      bloom.add(sx, sy + d, 0xfff1c8, 6 * alpha)
+    }
+  }
+  /** The heading and credit shared by both slides. */
+  frameText() {
+    this.text('Since I was born...', 135, 44)
+    const left = Math.round((width - credit[0].length) / 2)
+    credit.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++)
+        if (row[x] === '#') this.light(left + x, 904 + y, dim, 1)
+    })
+  }
   finish() {
     bloom.spill(this.data)
     return this.data
@@ -315,9 +366,16 @@ export function drawStill(birthDay: number, endDay: number) {
   const f = new Frame(stillStars),
     days = endDay - birthDay
   const earth = formatOrbits(days / periods[2])
-  f.text('Since I was born...', 135, 44)
+  for (const [x, y, ink, alpha, glow] of scenery)
+    for (let i = 0; i < 4; i++) {
+      const px = x * 2 + (i & 1),
+        py = y * 2 + (i >> 1)
+      f.dot(px, py, ink, alpha)
+      bloom.add(px, py, ink, glow)
+    }
+  f.frameText()
   f.sprite('Earth', 135, 95, 3)
-  f.star(91, 102, 3)
+  f.star(94, 82, 3)
   f.star(178, 84, 3)
   f.text(earth, 135, 129, gold, 4, 'center', 1.1)
   f.text(earth === '1' ? 'Earth orbit' : 'Earth orbits', 135, 181, ivory, 2, 'center', 0.6)
@@ -333,7 +391,13 @@ export function drawStill(birthDay: number, endDay: number) {
     const y = 250 + row++ * 28
     f.sprite(name, 40, y)
     f.text(name, 61, y - 7, ivory, 1, 'left')
-    f.text(orbitText(i, days), 242, y - 7, gold, 1, 'right')
+    const count = orbitText(i, days)
+    f.text(count, 242, y - 7, gold, 1, 'right')
+    // Dots share one grid so they line up from row to row.
+    const from = 61 + textWidth(name) + 4,
+      to = 242 - textWidth(count) - 4
+    for (let x = Math.ceil(from / 7) * 7; x < to; x += 7)
+      for (let i = 0; i < 4; i++) f.dot(x + (i & 1), y + 3 + (i >> 1), bronze, 0.8)
   })
   return f.finish()
 }
@@ -351,24 +415,27 @@ export function drawVideo(
   endDay: number,
   seconds: number,
   timing = standardTiming,
+  target?: Uint8ClampedArray<ArrayBuffer>,
 ) {
   const fraction = timing.progress(seconds)
-  const f = new Frame(motionStars, Math.min(seconds, duration))
+  const f = new Frame(motionStars, Math.min(seconds, duration), target)
   const elapsed = (endDay - birthDay) * fraction
   const start = angles(birthDay),
     now = angles(birthDay + elapsed)
   const previous = angles(birthDay + (endDay - birthDay) * timing.progress(seconds - 1 / 30))
-  f.text('Since I was born...', 135, 44)
+  const plot: Plot = (x, y, ink, alpha, glow) => {
+    f.dot(x, y, ink, alpha)
+    bloom.add(x, y, ink, glow)
+  }
+  drawFireworks(f.seconds, plot)
+  f.frameText()
   const years = yearCounter(elapsed / periods[2], endDay - birthDay, fraction)
   f.text(years, 135, 62, gold, 4, 'center', 1.1)
-  f.text(Number(years) === 1 ? 'Earth year' : 'Earth years', 135, 115, ivory, 2, 'center', 0.6)
+  f.text(years === '1' ? 'Earth orbit' : 'Earth orbits', 135, 115, ivory, 2, 'center', 0.6)
   f.sprite('Sun', sun.x, sun.y)
   names.forEach((_, i) => {
     const length = Math.min(0.78 * tau, now[i] - start[i])
-    drawTrail(i, now[i], length, f.seconds, (x, y, ink, alpha, glow) => {
-      f.dot(x, y, ink, alpha)
-      bloom.add(x, y, ink, glow)
-    })
+    drawTrail(i, now[i], length, f.seconds, plot)
   })
   names.forEach((name, i) => {
     const swept = now[i] - previous[i]
@@ -384,19 +451,22 @@ export function drawVideo(
         0.13 * (1 - n / (steps + 1)),
       )
     }
-    f.sprite(name, sun.x + radii[i] * Math.cos(now[i]), sun.y - radii[i] * Math.sin(now[i]))
+    const x = sun.x + radii[i] * Math.cos(now[i]),
+      y = sun.y - radii[i] * Math.sin(now[i])
+    f.sprite(name, x, y)
+    const shine = shineAt(i, f.seconds)
+    if (shine !== undefined) f.gleam(name, x, y, shine)
   })
   return f.finish()
 }
 
-export function paint(canvas: HTMLCanvasElement, pixels: Uint8ClampedArray) {
-  const context = canvas.getContext('2d')!
-  const buffer = context.createImageData(width, height)
-  buffer.data.set(pixels)
+export function paint(canvas: HTMLCanvasElement, pixels: Uint8ClampedArray<ArrayBuffer>) {
+  const context = canvas.getContext('2d', { alpha: false })!
+  const buffer = new ImageData(pixels, width, height)
   context.putImageData(buffer, 0, 0)
 }
 
-export async function exportPng(pixels: Uint8ClampedArray) {
+export async function exportPng(pixels: Uint8ClampedArray<ArrayBuffer>) {
   const original = document.createElement('canvas')
   original.width = width
   original.height = height

@@ -42,7 +42,7 @@
     const left = points[index - 1],
       right = points[index + 1]
     const second = left && right ? clamp(t, left[0] + 0.1, right[0] - 0.1) : points[index][0]
-    next[index] = [Number(second.toFixed(1)), Number(clamp(speed, 0, 2).toFixed(2))]
+    next[index] = [Number(second.toFixed(3)), Number(clamp(speed, 0, 2).toFixed(2))]
     if (validCurve(next)) change(next)
   }
   function down(e: PointerEvent) {
@@ -161,7 +161,9 @@
       {/each}
     </svg>
     <div class="ticks">
-      {#each [0, 5, 10, 15, 20] as t}<span>{t}s</span>{/each}
+      {#each [0, duration / 4, duration / 2, duration * 0.75, duration] as t}<span>
+          {t}s
+        </span>{/each}
     </div>
   </div>
   <div class="fields">
@@ -169,7 +171,7 @@
       Time (s)
       <input
         type="number"
-        step=".1"
+        step=".001"
         min="0"
         max={duration}
         disabled={!interior}

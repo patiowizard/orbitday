@@ -4,6 +4,7 @@
   import { drawStill, drawVideo, exportPng, height, orbitText, paint, width } from './render.ts'
   import { corner, cornerSize } from './corner.ts'
   import { icons } from './icons.ts'
+  import { turnSteps, stepRate } from './spin.ts'
   import { mountSky } from './sky.ts'
   import CurveEditor from './CurveEditor.svelte'
   import { compileCurve, defaultCurve, duration, type Knot } from './curve.ts'
@@ -48,7 +49,7 @@
   let touch: Touch | undefined
 
   onMount(() => {
-    const cleanup = mountSky(sky)
+    const cleanup = mountSky(sky, () => playing)
     return () => {
       cleanup()
       pause()
@@ -56,7 +57,66 @@
     }
   })
 
+  // One frame in flight. Slow devices skip directly to the current time.
+  let worker: Worker | undefined
+  let spare: Uint8ClampedArray<ArrayBuffer> | undefined
+  let pending = false
+  let busy = false
+  let unavailable = false
+
+  function stopWorker() {
+    worker?.terminate()
+    worker = undefined
+    pending = false
+    busy = false
+  }
+
+  function preview() {
+    if (unavailable || editor) return draw()
+    if (busy) {
+      pending = true
+      return
+    }
+    try {
+      const first = !worker
+      if (!worker) {
+        worker = new Worker(new URL('./playback.worker.ts', import.meta.url), { type: 'module' })
+        worker.onmessage = ({ data }) => {
+          busy = false
+          paint(canvas, data)
+          spare = data
+          if (pending) {
+            pending = false
+            preview()
+          }
+        }
+        worker.onerror = () => {
+          unavailable = true
+          stopWorker()
+        }
+      }
+      busy = true
+      // putImageData copies synchronously, so return the same storage for the next frame.
+      worker.postMessage(
+        {
+          start: startDay,
+          end: endDay,
+          seconds: time,
+          points: first ? points : undefined,
+          target: spare,
+        },
+        spare ? [spare.buffer] : [],
+      )
+      spare = undefined
+    } catch {
+      unavailable = true
+      stopWorker()
+      draw()
+    }
+  }
+
   function pause() {
+    stopWorker()
     cancelAnimationFrame(frame)
     playing = false
   }
@@ -89,7 +149,11 @@
 
   async function replay() {
     spins++
-    if (slide !== 'video') await show('video')
+    if (slide !== 'video') {
+      await show('video')
+      if (!playing) play()
+      return
+    }
     seek(0)
     play()
   }
@@ -101,9 +165,12 @@
     startTime = performance.now() - time * 1000
     const advance = (now: number) => {
       time = Math.max(0, Math.min(duration, (now - startTime) / 1000))
-      draw()
-      if (time < duration) frame = requestAnimationFrame(advance)
-      else {
+      if (time < duration) {
+        preview()
+        frame = requestAnimationFrame(advance)
+      } else {
+        stopWorker()
+        draw()
         playing = false
         finished = true
       }
@@ -299,11 +366,11 @@
     <div class="intro">
       <div class="emblem" aria-hidden="true">
         <span></span><span></span>
-        <div class="boil">
-          <img src="/sprites/Saturn.png" width="130" height="70" alt="" />
-          <img src="/sprites/Saturn-2.png" width="130" height="70" alt="" />
-          <img src="/sprites/Saturn-3.png" width="130" height="70" alt="" />
-        </div>
+        <div
+          class="saturn"
+          style:--steps={turnSteps('Saturn')}
+          style:--period={turnSteps('Saturn') / stepRate + 's'}
+        ></div>
         <span></span><span></span>
       </div>
       <h1>Orbitday</h1>
@@ -358,8 +425,9 @@
           bind:this={canvas}
           aria-label={slide === 'still'
             ? 'Since I was born. ' +
-              names.map((n, i) => n + ' ' + orbitText(i, endDay - startDay)).join(', ')
-            : 'The eight planets orbiting the Sun from birth to today.'}
+              names.map((n, i) => n + ' ' + orbitText(i, endDay - startDay)).join(', ') +
+              '. Real data from NASA'
+            : 'The eight planets orbiting the Sun from birth to today. Real data from NASA.'}
         ></canvas>
       </div>
       <div class="controls">
@@ -401,7 +469,6 @@
           </svg>
         </button>
       </div>
-      <p class="source">Real data from NASA</p>
       <div class="notice" aria-live="polite">
         {#if failure && (slide === 'video' || !failure.startsWith('VIDEO_'))}
           <p role="alert">{errors[failure]} <small>{failure}</small></p>

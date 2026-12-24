@@ -8,15 +8,15 @@ describe('speed curve validation', () => {
     expect(
       validCurve([
         [0, 0],
-        [19.8, 1],
-        [19.9, 2],
-        [20, 0],
+        [12.8, 1],
+        [12.9, 2],
+        [13, 0],
       ]),
     ).toBe(true)
     expect(
       validCurve([
         [0, Number.MIN_VALUE],
-        [20, 0],
+        [13, 0],
       ]),
     ).toBe(true)
   })
@@ -26,73 +26,73 @@ describe('speed curve validation', () => {
       null,
       [],
       [[0, 1]],
-      [[0, 0], , [20, 1]],
+      [[0, 0], , [13, 1]],
       [
         [0, 0, 1],
-        [20, 1],
+        [13, 1],
       ],
       [
         [0, 1],
-        ['20', 1],
+        ['13', 1],
       ],
       [
         [0, 1],
-        [20, '1'],
+        [13, '1'],
       ],
       [
         [0, 1],
         [Infinity, 1],
-        [20, 1],
+        [13, 1],
       ],
       [
         [0, 1],
         [NaN, 1],
-        [20, 1],
+        [13, 1],
       ],
       [
         [0, 1],
-        [20, NaN],
+        [13, NaN],
       ],
       [
         [0, 1],
-        [20, Infinity],
+        [13, Infinity],
       ],
       [
         [0, 1],
-        [20, -0.01],
+        [13, -0.01],
       ],
       [
         [0, 1],
-        [20, 2.01],
+        [13, 2.01],
       ],
       [
         [0, 0],
-        [20, 0],
+        [13, 0],
       ],
       [
         [0.1, 1],
-        [20, 1],
+        [13, 1],
       ],
       [
         [0, 1],
-        [19.9, 1],
+        [12.9, 1],
       ],
       [
         [0, 1],
         [0.09, 1],
-        [20, 1],
+        [13, 1],
       ],
       [
         [0, 1],
         [10, 1],
         [10, 1],
-        [20, 1],
+        [13, 1],
       ],
       [
         [0, 1],
         [10, 1],
         [9, 1],
-        [20, 1],
+        [13, 1],
       ],
       Array.from({ length: 21 }, (_, second) => [second, 1]),
     ]
@@ -108,8 +108,8 @@ describe('compiled speed curve', () => {
     expect(speed(duration + 1)).toBe(0)
     expect(progress(-1)).toBe(0)
     expect(progress(0)).toBe(0)
-    expect(progress(19.499)).toBeLessThan(1)
-    for (const second of [19.5, 19.75, duration, duration + 1]) expect(progress(second)).toBe(1)
+    expect(progress(12.674)).toBeLessThan(1)
+    for (const second of [12.675, 12.85, duration, duration + 1]) expect(progress(second)).toBe(1)
   })
 
   it('preserves the range and direction between knots and has continuous speed slopes', () => {
@@ -117,9 +117,9 @@ describe('compiled speed curve', () => {
       [0, 0.4],
       [0.1, 1.7],
       [12, 1.85],
-      [13, 0],
-      [16, 0],
-      [20, 2],
+      [12.3, 0],
+      [12.6, 0],
+      [13, 2],
     ]
     const { speed, progress } = compileCurve(knots)
     for (let index = 1; index < knots.length; index += 1) {
@@ -147,7 +147,7 @@ describe('compiled speed curve', () => {
       const rightSlope = (speed(second + step) - value) / step
       expect(leftSlope).toBeCloseTo(rightSlope, 4)
     }
-    expect(progress(13)).toBe(progress(16))
+    expect(progress(12.3)).toBe(progress(12.6))
   })
 
   it('integrates the speed and retains its shape when scaled or compiled from subnormal speeds', () => {
@@ -160,7 +160,7 @@ describe('compiled speed curve', () => {
       [duration, Number.MIN_VALUE],
     ])
     for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
-      // With zero endpoint slopes the speed is 2(3t² − 2t³), and the total area is 20.
+      // With zero endpoint slopes the speed is 2(3t² − 2t³), and the total area is 13.
       const second = duration * fraction
       const expected = 2 * fraction ** 3 - fraction ** 4
       expect(rising.speed(second)).toBe(2 * (3 * fraction ** 2 - 2 * fraction ** 3))

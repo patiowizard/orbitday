@@ -6,19 +6,19 @@
 
 Ask “When were you born?” with a date field and a **Show** button. Show the still first. Swipe or use accessible controls to switch to the animation. Save or share either file independently. Controls stay outside both exports. Calculate the results and play the animation on the device. Only a request to export the video sends dates to the server.
 
-Both slides run through today, including the fraction of the current year. At 21½, A reads **21.5 Earth orbits** and B stops at **21.5 Earth years**. Use the same captured end date and rounding for both.
+Both slides run through today, including the fraction of the current year. At 21½, A reads **21.5 Earth orbits** and B stops at **21.5 Earth orbits**. Use the same captured end date and rounding for both.
 
 ### A · PNG
 
 “Since I was born…” sits above a large Earth sprite and **21 Earth orbits** for a 21st birthday. Below, one aligned list of seven smaller rows in order from Mercury to Neptune, skipping Earth. Each row has just the planet's pixel icon, its name and its orbit count.
 
-Use enough precision to distinguish the outer planets. For 21 Earth years, examples are Mercury **87.2 orbits**, Saturn **0.71 orbits** and Neptune **0.13 orbits**. Trim trailing zeros and show a small positive value as “<0.01” if it would round to zero. Keep numbers aligned. No diagram on this slide.
+Use enough precision to distinguish the outer planets. For 21 Earth years, examples are Mercury **87.2 orbits**, Saturn **0.71 orbits** and Neptune **0.13 orbits**. Trim trailing zeros and show a small positive value as “<0.01” if it would round to zero. Keep numbers aligned. Use dotted leaders, a curved blue band behind Earth and the lower edge of the Sun at the top.
 
 ### B · MP4
 
-“Since I was born…” and a single Earth-years counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Leave only the long pixel trail behind each planet. It starts thick and bright, thins to one pixel, then breaks up and flickers with small glints. Let it run out at the end of the traveled arc or three quarters of a lap, whichever is shorter. Keep the sprites sharp. No permanent rings.
+“Since I was born…” and a single Earth-orbit counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Leave only the long pixel trail behind each planet. It starts thick and bright, thins to one pixel, then breaks up and flickers with small glints. Let it run out at the end of the traveled arc or three quarters of a lap, whichever is shorter. Keep the sprites sharp. No permanent rings.
 
-Use a 20-second timeline. The default starts in motion, holds a gentle pace for 2.5 seconds, peaks at 7.3 seconds and eases down to a half-second hold. Integrate a smooth speed curve and normalize its area so every edit still takes the planets from birth to today. Keep the final count identical to slide A.
+Use a 13-second timeline. The default starts in motion, holds a gentle pace for 1.625 seconds, peaks at 4.745 seconds and eases down to a 0.325-second hold. Integrate a smooth speed curve and normalize its area so every edit still takes the planets from birth to today. Keep the final count identical to slide A. Finish with brief pixel fireworks around the total and one bright 1.4-second gleam per planet. Embed the small NASA credit between the lower corners on both slides.
 
 ### Desktop timing controls
 
@@ -27,7 +27,7 @@ The speed graph is hidden from visitors. Add `?curve` to the address to show it 
 ## Design rules
 
 - Use a slow, dithered nebula in deep purple, red and blue that turns around a darker center, readable light type, [Alagard by Hewett Tsoi](https://www.dafont.com/alagard.font) and a small shared pixel palette. Use one hand-placed gold pixel corner, mirrored to all four, and shining stars on the page and both slides. Keep the stars and nebula still for reduced motion on the page. Verify font terms and credit the author on the site.
-- On `artistic-direction`, sprites and trails use line boil: the original drawing and two hand-made redraws take turns five times a second ([src/boil.ts](src/boil.ts), [src/trail.ts](src/trail.ts)). Add a restrained, saturated glow around bright art without washing out its color ([src/bloom.ts](src/bloom.ts)). Give Earth the thickest atmosphere, the giants a soft one, Mars a faint one and Mercury none.
+- On `artistic-direction`, [planet surfaces](src/spin.ts) rotate under fixed silhouettes at five steps per second. The [trail texture](src/trail.ts) flickers at the same cadence with sparse glints. Add a restrained, saturated glow around bright art without washing out its color ([src/bloom.ts](src/bloom.ts)). Give Earth the thickest atmosphere, the giants a soft one, Mars a faint one and Mercury none.
 - Opus 5.6 drew the Sun and planets pixel by pixel in editable indexed grids. Check Earth and Saturn at their actual display sizes before completing the set. Save sources and PNGs. No generated images, downsampled photos, emoji substitutes or smoothing.
 - Keep the rows together. Skip card grids, badges, glass panels and unrelated motion. Keep copy to the input, results and working controls. No names of people, full dates, prompts to reflect, facts, slogans, watermarks, or exploration screens.
 - Review every extra element against the task of entering the date, reading the counts, following the motion or sharing the result. These checks draw on [Anthropic’s frontend guidance](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md) and [Supercharge Design’s UI critique](https://supercharge.design/blog/60-signs-of-ai-slop-in-ui-design).
@@ -62,4 +62,4 @@ Released on 24 December 2026 through the existing Nginx Proxy Manager with TLS a
 
 ## Review status
 
-The original 10-second prototype has been superseded by the editable 20-second version. See [AGENTS.md](AGENTS.md) for verification and remaining release checks.
+The original 10-second prototype has been superseded by the editable 13-second version. See [AGENTS.md](AGENTS.md) for verification and remaining release checks.

@@ -35,8 +35,9 @@ export class Bloom {
     this.light.data.fill(0)
   }
 
-  save() {
-    return this.light.data.slice()
+  save(target: Float32Array = new Float32Array(this.light.data.length)) {
+    target.set(this.light.data)
+    return target
   }
 
   restore(saved: Float32Array) {

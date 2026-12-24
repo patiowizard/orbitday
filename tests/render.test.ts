@@ -6,15 +6,15 @@ const start = dayNumber('2000-07-02')
 const end = dayNumber('2021-07-02')
 describe('shared frames', () => {
   it('keeps twinkling and drifting through the final hold', () => {
-    const a = Buffer.from(drawVideo(start, end, 19.5)),
-      b = Buffer.from(drawVideo(start, end, 20))
+    const a = Buffer.from(drawVideo(start, end, 12.675)),
+      b = Buffer.from(drawVideo(start, end, 13))
     expect(a.equals(b)).toBe(false)
-    expect(b.equals(Buffer.from(drawVideo(start, end, 20)))).toBe(true)
+    expect(b.equals(Buffer.from(drawVideo(start, end, 13)))).toBe(true)
   })
   it('keeps a fading tail behind Neptune only on the arc already traveled', () => {
     const angle = angles(end)[7]
-    const frame = drawVideo(start, end, 20),
-      unmoved = drawVideo(end, end, 20)
+    const frame = drawVideo(start, end, 13),
+      unmoved = drawVideo(end, end, 13)
     // Compare with the same sky so clouds and stars behind the tail cancel out. The pixels of
     // the tail change with each drawing, so add up a short stretch of the line.
     const tail = (offset: number) => {
@@ -44,7 +44,7 @@ describe('shared frames', () => {
   it('renders both outputs from the same interval with consistent dimensions', () => {
     expect(orbitText(2, end - start)).toBe('21 orbits')
     expect(orbitText(2, 365)).toBe('1 orbit')
-    for (const buffer of [drawStill(start, end), drawVideo(start, end, 20)]) {
+    for (const buffer of [drawStill(start, end), drawVideo(start, end, 13)]) {
       expect(buffer.length).toBe(width * height * 4)
       expect(buffer.every((v, i) => i % 4 !== 3 || v === 255)).toBe(true)
     }
