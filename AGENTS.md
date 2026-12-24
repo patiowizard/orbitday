@@ -6,7 +6,7 @@
 
 Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (49 tests), `npm run build` and `npm run test:e2e` (5 tests) passed. Start with `npm start` after building. GitHub Actions also passed WebKit and an MP4 export from the Docker image. The public site passed PNG and MP4 downloads in a phone-sized Chromium window. The owner opened both slides on an iPhone in Safari. Next up are checking the centered date field, the video share sheet and Instagram import on that phone.
 
-**Branch `artistic-direction` · awaiting the owner's review, not deployed.** Motion runs in a local worker with one frame in flight. Planet surfaces rotate under fixed silhouettes. Both slides include the NASA credit and use Earth orbits. Type check, sprite export, 56 unit tests, build and six e2e tests in Chromium and WebKit passed. WebKit needed a retry with the download wait aligned to the 95 s client timeout. Verify playback on physical iPhone Safari and time an MP4 on Tommy against the 90 s limit before release.
+**Live from `artistic-direction` at `099f29d`.** Motion runs in a local worker with one frame in flight. Planet surfaces rotate under fixed silhouettes. Both slides include the NASA credit and use Earth orbits. Type check, sprite export, 56 unit tests, build and six e2e tests in Chromium and WebKit passed. WebKit needed a retry with the download wait aligned to the 95 s client timeout. The 13-second release passed CI and a private MP4 export on Tommy in 8.5 seconds. Public PNG and MP4 downloads passed in phone-sized Chromium. Verify playback and sharing on physical iPhone Safari.
 
 ## Product contract
 
@@ -48,3 +48,4 @@ Keep the shared files free of user names, birth dates, controls and branding. Be
 - 2026-12-24 — Owner asked for a new look on its own branch: bigger Earth years, flickering pixel trails, line boil on sprites and trails, light atmospheres and more glow. On first review the owner liked it but wanted less bloom, still saturated around the outside.
 - 2026-12-24 — Owner requested smoother mobile Safari playback, rotating planet surfaces, fewer trail glints, a brief finale, Earth orbits on both slides, a smaller embedded NASA credit, and a Sun edge, Earth orbit band and dotted leaders on Stats. This supersedes the sprite boil and external credit.
 - 2026-12-24 — Owner shortened Motion to 13 seconds with the same proportional speed curve and requested a brighter, longer final gleam. Each planet shines for 1.4 seconds.
+- 2026-12-24 — Owner approved deployment for phone testing. Released `099f29d` on Tommy. Previous image `1a38751` retained for rollback.
