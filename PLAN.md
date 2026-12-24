@@ -1,55 +1,38 @@
 # Orbitday · proposal for review
 
-**Draft, 24 December 2026.** Only repository setup and planning have started. [AGENTS.md](AGENTS.md) tracks approval and current work.
+**Planning only · 24 December 2026.** Working address **orbitday.andresmakes.net**. The owner has specified the two results below. Implementation and launch are pending approval.
 
-> **How far have the planets moved since you were born?**
->
-> [ Birth date ]   **Set it in motion**
+## One input, two slides
 
-Keep **Orbitday** and use **orbitday.andresmakes.net**. The name fits in a Story corner, sounds like a birthday and gives people a word they can remember after the video disappears. The question tells them what they get.
+Ask “When were you born?” with a date field and a **Show** button. Show the still first. Swipe or use accessible controls to switch to the animation. Save or share either file independently. Controls stay outside both exports. Keep the birthday on the device.
 
-## The first visit
+### A · PNG
 
-Open on a living, top-down solar system inside a fine pixel border. Show today's positions behind one date field. No sign-up, location or birth time. A tap starts a 15-second portrait film. Hold on the result so the visitor can replay it, save it or explore a planet.
+“Since I was born…” sits above a large Earth sprite and **21 Earth orbits** for a 21st birthday. Below, one aligned list of seven smaller rows in order from Mercury to Neptune, skipping Earth. Each row has just the planet's pixel icon, its name and its orbit count.
 
-### Storyboard for a 21st birthday
+Use enough precision to distinguish the outer planets. For 21 Earth years, examples are Mercury **87.2 orbits**, Saturn **0.71 orbits** and Neptune **0.13 orbits**. Trim trailing zeros and show a small positive value as “<0.01” if it would round to zero. Keep numbers aligned. No diagram on this slide.
 
-| Time | What the viewer sees |
-| --- | --- |
-| 0–3 s | “The day you were born.” Eight planets settle at their estimated birth positions. A tiny hollow diamond marks each starting point. |
-| 3–9 s | Years pass. Earth's trail closes into a gold circle. One counter follows Earth. The inner planets draw continuous bands when individual laps would flicker. |
-| 9–11 s | Time slows to today. Each planet resolves into its own sprite. “21 years on Earth.” |
-| 11–15 s | The other paths dim. Saturn's starting diamond and the untraveled arc stay lit. “On Saturn, you haven’t turned one yet.” |
+### B · MP4
 
-The detail view adds “Your first Saturn birthday is about 8 Earth years away.” Select an unfinished orbit with a visible gap for each age and compute the line from the same data as the scene. Use months or days near a milestone. A newborn sees the starting sky. Avoid a countdown that rounds to zero. The final still can stand on its own with a compact fact, a planet label and a small site credit.
+“Since I was born…” and a single Earth-years counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Each planet leaves a trail. The counter and all eight positions follow the same clock. Hold the final positions and number, then stop.
 
-**After playback** let people scrub between birth and today and tap any planet for orbits, local years and remaining solar days, and axial rotations. Show Earth's estimated path length around the Sun in miles and kilometres. Keep the explanation of reference frames one tap away. Defer galaxy travel, accounts, comparison mode and additional themes unless chosen for launch.
+Proposed timing is 14 seconds of motion and a one-second hold. Ease in from rest, reach peak speed halfway and ease all the way back to rest. For normalized time u, elapsed fraction is `6u⁵ − 15u⁴ + 10u³`. Its speed is a symmetric bell. For 21 years, the last three Earth orbits take about four seconds in total, with about 2.6 seconds for the last one alone.
 
-### Three creative directions from Claude Opus 5.6
+Keep sprites visible at peak speed. Sample the arc between frames to draw a continuous trail, including when Mercury crosses the starting angle. Check for strobing or apparent backward motion on a phone and in the saved video. The last frame must match A's Earth value. No cutaway, closing message or extra slide.
 
-| Direction | Opening | Visual idea |
-| --- | --- | --- |
-| **Orbitday · recommended** | How far have the planets moved since you were born? | Ink blue, bone and old gold. A break in the astronomical clock border echoes the unfinished orbit. |
-| The Shape of That Day | Where were the planets when you arrived? | Plum and silver tapestry. A red thread connects the eight birth positions and remains faintly visible under today's pattern. |
-| Passenger | How far have you gone without noticing? | A teal and amber ship's window opens on Earth. The camera pulls back to reveal the distance Earth has carried you around the Sun. |
+## Design rules
 
-**Art direction.** After approval, have Opus draw the Sun, Earth, Saturn and a corner tile pixel by pixel in editable indexed grids. Review their silhouettes at phone size in one still before extending the set to all eight planets. Keep sources, palette and lossless PNG exports in Git. No image generation or automatic pixelation. Start at 270 × 480 with a small shared palette, enlarge exactly 4× with nearest-neighbor sampling and reserve space for Story controls. Use [Hewett Tsoi's Alagard](https://www.dafont.com/alagard.font) for display text, credit the author and verify the distributed font terms before bundling. Test numerals and names separately for legibility.
+- Use a solid dark field, readable light type, [Alagard by Hewett Tsoi](https://www.dafont.com/alagard.font) and a small shared pixel palette. Try a restrained pixel corner detail only if it leaves the numbers and paths clear. Verify font terms and credit the author on the site.
+- After approval, have Opus 5.6 draw the Sun and planets pixel by pixel in editable indexed grids. Check Earth and Saturn at their actual display sizes before completing the set. Save sources and PNGs. No generated images, downsampled photos, emoji substitutes or smoothing.
+- Keep the rows together. Skip card grids, badges, glass panels, gradients, glows, decorative particles and unrelated animation. Keep copy to the input, results and working controls. No names of people, full dates, prompts to reflect, facts, slogans, watermarks, or exploration screens.
+- Review every extra element against the task of entering the date, reading the counts, following the motion or sharing the result. These checks draw on [Anthropic’s frontend guidance](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md) and [Supercharge Design’s UI critique](https://supercharge.design/blog/60-signs-of-ai-slop-in-ui-design).
 
-## How it works
+## Implementation after approval
 
-- **[Svelte with Vite](https://svelte.dev/docs/svelte/getting-started) and strict TypeScript.** One static page. Svelte handles the form, playback, sharing and accessible text. Canvas 2D draws pixel art. One function renders an exact point in the timeline for playback, scrubbing, PNG and MP4. No database, third-party trackers or application server in the proposed version.
-- **Astronomy.** Bundle [JPL orbital elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html) and [physical parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html). Use noon UTC for both calendar dates, taking today from the visitor's local calendar. Support 1800 through today within the 2050 model limit. Use calendar age for birthdays. Estimate planetary years from elapsed time and mean periods. Account for retrograde spin when converting rotations into solar days.
-- **Geometry.** Preserve projected heliocentric angles as seen from ecliptic north. Compress orbit spacing and exaggerate body sizes, with a visible scale note. Trace the actual projected arc between the start and end angles. Keep mean-period counts separate from that arc. Compare sample dates with [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) during development. Never send visitor dates to JPL.
-- **Media.** Target silent 1080 × 1920 H.264 MP4 at 30 fps and a separately composed PNG. Test [WebCodecs support](https://developer.mozilla.org/en-US/docs/Web/API/VideoEncoder/isConfigSupported_static) and load [Mediabunny](https://mediabunny.dev/guide/quick-start) on demand. Try [MediaRecorder](https://webkit.org/blog/11353/mediarecorder-api/) where MP4 recording works. Keep replay and PNG available on unsupported phones. Any server rendering needs a new privacy decision.
-- **Sharing.** Prepare the file, then use a fresh Share tap with [Web Share](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share) if the device accepts that file. Always provide download and manual upload instructions. [Meta's direct Stories handoff](https://developers.facebook.com/docs/instagram-platform/sharing-to-stories/) is for native apps. Never promise a particular share destination.
-- **Privacy.** Default to age only, with optional first name. Keep dates out of shared captions, URLs, metadata, filenames, storage and network requests. Preview exactly what will be shared. Planet positions and detailed counts can still give clues to a birthday.
-
-## Delivery order after approval
-
-1. **Prove the two risks first.** Review the art still and run a short export test on a physical iPhone in Safari. Check save, playback, share and Instagram import. Decide fallback scope before investing in the full film.
-2. **Build the timeline.** Test all eight planets against dated fixtures. Cover leap days, time zones, newborns, future dates, retrograde spin and transitions between featured planets.
-3. **Finish the experience.** Complete sprites, accessible controls, reduced-motion still, exploration and both exports. Check small screens, keyboard operation and decoded video frames. Verify no personal data leaves the page. Run type checks, Vitest, Playwright and a production build in GitHub Actions.
-4. **Review a release.** Show the result and known device limits. Keep deployment manual so a push cannot publish an unreviewed build.
+1. **Page and art.** [Svelte, Vite](https://svelte.dev/docs/svelte/getting-started) and strict TypeScript for one static page. Canvas 2D for both portrait exports. Start at 270 × 480 and scale exactly 4× to 1080 × 1920. Keep text clear of Story controls. Include accessible text, keyboard navigation and tap-to-play for reduced motion.
+2. **One calculation.** Use the visitor's local calendar date for today, normalize both dates to noon UTC and calculate fractional orbits from elapsed days and [JPL mean orbital periods](https://ssd.jpl.nasa.gov/planets/phys_par.html). Compute approximate angles from [JPL elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html) within their 1800–2050 range. Use compact ring spacing and exaggerated planet sizes. Verify sample dates against [Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) during development. No live lookups, accounts, analytics or database.
+3. **Export early.** Test silent H.264 MP4 on a physical iPhone in Safari using [WebCodecs](https://developer.mozilla.org/en-US/docs/Web/API/VideoEncoder/isConfigSupported_static) and [Mediabunny](https://mediabunny.dev/guide/quick-start). Try [MediaRecorder](https://webkit.org/blog/11353/mediarecorder-api/) where supported. Offer [file sharing](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share) on a user tap and download otherwise. Check Instagram import manually. Keep the still and in-page animation available if encoding fails. No upload fallback without approval.
+4. **Verify.** Test leap days, future dates, newborns, fractional ages, very fast orbits and consistent rounding across slides. Check decoded video frames, small screens, accessibility and absence of dates in requests, storage, metadata and filenames. Orbit counts can still suggest a birthday. Run type checks, Vitest, Playwright and a production build before release.
 
 ## Deployment on Tommy
 
@@ -59,12 +42,9 @@ Read-only checks on 24 December found SSH working, the tunnel connector and Ngin
 2. Prefer the existing [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/) with a public HTTPS hostname pointing to the server's LAN HTTP service on the approved port. The available Cloudflare credential covers DNS only. The owner would add the published application route in Zero Trust. Check whether that creates the proxied CNAME before making a separate record. The alternative is the existing Nginx Proxy Manager with TLS and DNS-only routing, which needs a plan for home IP changes.
 3. Follow the local Tommy runbook. Confirm the port, access method, template and exact DNS change with the owner, back up before writes and keep infrastructure details outside this repo. Verify external HTTPS, DNS, assets and mobile export. Retain the last working image and template for rollback. For a failed first launch, withdraw the new public route with owner approval.
 
-## Open choices
+## Choices to confirm
 
-- Should the Story play first or should visitors explore first?
-- Which visual direction and ending should lead? Should the ending vary by age?
-- What personal details belong in a shared file?
-- Is an on-device fallback sufficient if a phone cannot export MP4?
-- Is Orbitday the name to keep? Is the proposed public route acceptable in principle?
+- Proposed endpoint is today, including fractional Earth years. The alternative is stopping at the last birthday.
+- Proposed trails are short and fading. The alternative is keeping each path drawn.
 
-Approval of this plan authorizes only the scope the owner explicitly chooses. Live changes are a separate step.
+The two-slide scope is settled. The owner will review the plan before implementation. Deployment stays manual and separate.

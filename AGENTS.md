@@ -1,29 +1,31 @@
 # Orbitday
 
-## Current state · 2026-12-24
+## Current state · 24 December 2026
 
-**Discovery. The build is awaiting owner approval.** The repository and planning documents are in scope. Keep implementation, artwork, infrastructure changes and publishing on hold. The next step is to settle the open choices in [PLAN.md](PLAN.md) with the owner.
+**Planning only.** The owner clarified the scope. Review [PLAN.md](PLAN.md) for proposed timing, art, stack and deployment. Settle the remaining choices and get approval before building the app or creating artwork. Live changes are a separate decision.
 
-## What we are making
+## Product contract
 
-A visitor enters a birth date and watches the eight planets move from that day to today, viewed from above the Sun. Make the passage of a lifetime legible on a phone. The original brainstorm prioritizes a shareable vertical animation and still image. The order of the experience and the final takeaway are open.
+Ask only for a birthday. Return exactly two shareable 9:16 results with “Since I was born…” at the top.
 
-The owner wants original pixel art for each planet, Alagard-style fantasy lettering, considered edges and hosting on the owner's server under andresmakes.net. Orbitday is the working name. The existing SVG is a repository placeholder.
+- **A · Still.** Large Earth orbit total. Seven smaller rows, each with the planet's original pixel sprite, planet name and orbit count. Keep these in a single list.
+- **B · Animation.** Earth years passing at the top. All eight sprites orbit the Sun from above, each leaving a trail. One clock accelerates smoothly to a midpoint peak and slows progressively over the final orbits. End on the result.
 
-## How to keep the plan current
+Keep the shared files free of user names, birth dates, controls and branding. No storytelling, trivia, extra stats, interactive planet breakdowns, taglines or closing screen. No generic card grids, pill badges, glowing gradients or decorative motion. Use Alagard and intentional pixel details.
 
-- Read this file and [PLAN.md](PLAN.md) before starting. Keep the detailed plan there and a short working summary here.
-- When the owner approves a direction, record the date, scope and any conditions below. Update the plan and replace this file's open choices with the agreed experience, stack and milestones. A suggestion or an unanswered question stays open.
-- In the same change as each milestone, update current state, next step, verified commands, tests run and remaining risks. Keep the README accurate. Preserve the reason for any reversed decision in a short dated entry. Use Git history for superseded drafts.
-- Distinguish approval to build from approval to publish. Confirm the exact host, port, routing, DNS and rollback with the owner before changing production. Follow the current local Tommy runbook for server work. Keep credentials, network inventory and operator backups out of Git.
+## Quality checks
 
-## Quality rules
+- Author pixel grids individually. Commit editable sources, palette and lossless exports. No image generation or automatic pixelation. Check the same icons on both slides at phone size.
+- One elapsed interval drives the stats, positions and counter. Test both endpoints, speed, trails, rounding and decoded frames. Keep scientific references in the project documentation.
+- Process the birthday locally. Use synthetic dates for tests. Check requests, shared media and filenames. Verify the save and share flow on a phone and record any physical device checks still pending.
 
-- Artist-authored pixel grids or editable pixel files only. Keep the palette and source alongside the exported sprites. No image generation, tracing generated work, photo reduction or smoothing. Review the actual pixels at native and phone size.
-- Keep positions, elapsed orbits, rotations and solar days distinct. Cite the data, test reference dates and label approximations. Never add distances across different reference frames.
-- Treat birth dates as private. Use synthetic examples for tests and screenshots. Check what appears in shared media as well as in requests and filenames.
-- Review the same scene on a phone, in a still and in a decoded video. Provide readable text and a reduced-motion route. Record missing physical device checks explicitly.
+## Keeping this file current
+
+- When the owner approves the plan, record the date and scope below. Update this summary with the agreed stack, milestones and next step. Keep detailed decisions in [PLAN.md](PLAN.md).
+- With each milestone, update the current state, verified commands, checks still needed and what comes next. Keep [README.md](README.md) accurate. Use Git history for old drafts.
+- Follow the local Tommy runbook before server work. Confirm the exact port, route, DNS and rollback before changing production. Keep credentials and operator backups outside Git.
 
 ## Decision log
 
-- 2026-12-24 — Owner requested planning and GitHub setup before implementation. Private repository initialized under the working name. No build or deployment approval recorded.
+- 2026-12-24 — Owner requested planning and GitHub setup before implementation. Created a private repository under the working name Orbitday.
+- 2026-12-24 — Owner narrowed the product to a birthday input, orbit totals and a top-down animation. This supersedes the narrative, planet exploration and personalized ending in the first draft.

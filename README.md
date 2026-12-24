@@ -1,7 +1,5 @@
 # Orbitday
 
-How far have the planets moved since you were born?
+Enter a birthday to get two shareable slides. The first shows how many orbits each planet has made since then. The second animates those orbits with a running Earth-years counter.
 
-Orbitday is a proposed pixel-art view of the solar system. Pick a birthday and watch eight planets travel from their positions on that day to where they are today.
-
-**Planning only.** Read the [proposal](PLAN.md) for the experience, technical choices and deployment plan. [AGENTS.md](AGENTS.md) tracks decisions, approval and the next step. There is no application or live site yet.
+**Planning only.** The [proposal](PLAN.md) covers the two slides, implementation and deployment. [AGENTS.md](AGENTS.md) tracks decisions and approval. There is no application or live site yet.
