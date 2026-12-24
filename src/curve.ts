@@ -1,6 +1,8 @@
 export type Knot = [number, number]
 
 export const duration = 13
+// Extra time the exported video rests on the result while the sky keeps moving.
+export const hold = 2
 export const defaultCurve: Knot[] = [
   [0, 0.27],
   [1.625, 0.3],

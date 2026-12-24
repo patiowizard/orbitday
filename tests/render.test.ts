@@ -12,6 +12,7 @@ import {
   height,
   yearCounter,
 } from '../src/render.ts'
+import { duration, hold } from '../src/curve.ts'
 
 const start = dayNumber('2000-07-02')
 const end = dayNumber('2021-07-02')
@@ -21,6 +22,12 @@ describe('shared frames', () => {
       b = Buffer.from(drawVideo(start, end, 13))
     expect(a.equals(b)).toBe(false)
     expect(b.equals(Buffer.from(drawVideo(start, end, 13)))).toBe(true)
+  })
+  it('rests on the result with a living sky for the end of the export', () => {
+    const a = Buffer.from(drawVideo(start, end, duration + 0.5)),
+      b = Buffer.from(drawVideo(start, end, duration + hold))
+    expect(a.equals(b)).toBe(false)
+    expect(b.equals(Buffer.from(drawVideo(start, end, duration + hold + 1)))).toBe(true)
   })
   it('keeps a fading tail behind Neptune only on the arc already traveled', () => {
     const angle = angles(end)[7]

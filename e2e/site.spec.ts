@@ -145,10 +145,10 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
     width: 1080,
     height: 1920,
     r_frame_rate: '60/1',
-    nb_frames: '780',
+    nb_frames: '900',
   })
-  expect(Number(data.streams[0].duration)).toBe(13)
-  for (const sec of [0, 6.5, 12.2, 12.9]) {
+  expect(Number(data.streams[0].duration)).toBe(15)
+  for (const sec of [0, 6.5, 12.2, 12.9, 14.5]) {
     const decoded = execFileSync(
       'ffmpeg',
       [

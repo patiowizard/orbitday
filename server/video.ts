@@ -4,12 +4,12 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { dayNumber } from '../src/astro.ts'
-import { duration, compileCurve, defaultCurve, validCurve, type Knot } from '../src/curve.ts'
+import { duration, hold, compileCurve, defaultCurve, validCurve, type Knot } from '../src/curve.ts'
 import { drawVideo, width, height } from '../src/render.ts'
 
 const DAY_MS = 86_400_000
 const FPS = 60
-const FRAME_COUNT = FPS * duration
+const FRAME_COUNT = FPS * (duration + hold)
 const RAW_FRAME_BYTES = width * height * 4
 const MAX_VIDEO_BYTES = 32 * 1024 * 1024
 
@@ -72,7 +72,7 @@ function* videoFrames({ birthDay, endDay, curve }: VideoDates, signal: AbortSign
     const pixels = drawVideo(
       birthDay,
       endDay,
-      index === FRAME_COUNT - 1 ? duration : index / FPS,
+      index === FRAME_COUNT - 1 ? duration + hold : index / FPS,
       timing,
     )
     if (pixels.byteLength !== RAW_FRAME_BYTES) throw new Error('Invalid video frame size')

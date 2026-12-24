@@ -1,6 +1,6 @@
 # Orbitday
 
-Enter a birthday. Save a portrait PNG of all eight orbit counts or watch a 13-second, top-down time lapse and export it as an MP4.
+Enter a birthday. Save a portrait PNG of all eight orbit counts or watch a 13-second, top-down time lapse and export it as a 15-second MP4 that holds on the result.
 
 On desktop, visit `/?curve` and open **Motion** to edit playback. Click the graph to add a point or drag a point to adjust speed. Higher values give that part of the animation more of the total motion. Scrub or replay to check your changes. The MP4 follows your curve. Refreshing restores the default.
 

@@ -1,6 +1,6 @@
 import { credit } from './credit.ts'
 import { names, periods, formatOrbits, angles } from './astro.ts'
-import { compileCurve, defaultCurve, duration } from './curve.ts'
+import { compileCurve, defaultCurve, duration, hold } from './curve.ts'
 import { drawNebula, nebulaRate, rgba, seededRandom } from './nebula.ts'
 import { palette } from './art.ts'
 import { spinFrame, stepAt, turnSteps } from './spin.ts'
@@ -8,7 +8,7 @@ import { Bloom } from './bloom.ts'
 import { makeTrails, type Plot } from './trail.ts'
 import { corner } from './corner.ts'
 import { drawFireworks, drawShootingStars, shineAt } from './finale.ts'
-import { drawSnow, isChristmasBirthday } from './snow.ts'
+import { drawSnow, drawStillSnow, isChristmasBirthday } from './snow.ts'
 import { drawScene } from './scene.ts'
 import { glyphs } from './glyphs.ts'
 
@@ -280,6 +280,13 @@ class Frame {
       x += advance * scale
     }
   }
+  /** Put the gold corners back on top of anything drawn over the sky. */
+  corners() {
+    for (const [px, py, color] of corner)
+      for (const x of [px + 3, width / cell - 4 - px])
+        for (const y of [py + 3, height / cell - 4 - py])
+          for (let i = 0; i < 4; i++) this.dot(x * 2 + (i & 1), y * 2 + (i >> 1), color)
+  }
   /** One step of a body's motion blur. */
   ghost(name: string, x: number, y: number, opacity: number) {
     const { w, h, cells } = drawingAt(name, this.seconds)
@@ -408,10 +415,12 @@ export function drawStill(birthDay: number, endDay: number) {
   const f = new Frame(stillStars),
     days = endDay - birthDay
   const earth = formatOrbits(days / periods[2])
-  drawScene((x, y, ink, alpha, glow) => {
+  const plot: Plot = (x, y, ink, alpha, glow) => {
     f.dot(x, y, ink, alpha)
     bloom.add(x, y, ink, glow)
-  })
+  }
+  drawScene(plot)
+  if (isChristmasBirthday(birthDay)) drawStillSnow(plot)
   f.frameText()
   f.sprite('Earth', 135, 95, 3)
   f.star(94, 82, 3)
@@ -453,7 +462,7 @@ export function drawVideo(
   target?: Uint8ClampedArray<ArrayBuffer>,
 ) {
   const fraction = timing.progress(seconds)
-  const f = new Frame(motionStars, Math.min(seconds, duration), target)
+  const f = new Frame(motionStars, Math.min(seconds, duration + hold), target)
   const elapsed = (endDay - birthDay) * fraction
   const start = angles(birthDay),
     now = angles(birthDay + elapsed)
@@ -463,6 +472,7 @@ export function drawVideo(
     bloom.add(x, y, ink, glow)
   }
   drawShootingStars(f.seconds, plot)
+  f.corners()
   if (isChristmasBirthday(birthDay)) drawSnow(f.seconds, plot)
   else drawFireworks(f.seconds, plot)
   f.frameText()

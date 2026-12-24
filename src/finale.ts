@@ -62,62 +62,63 @@ export function drawFireworks(seconds: number, plot: Plot) {
   }
 }
 
-// Shooting stars tear across the sky behind everything else. Most fall the same way, and
-// every fourth one cuts across the others.
-const meteors = Array.from({ length: 34 }, (_, i) => {
+// Shooting stars all fall from the top left to the bottom right, behind everything else.
+// Each one is a long streak in a single color, light at the head and deep at the tail.
+const streaks = [
+  [0x8ff0ff, 0x2fd0ff, 0x1a86ea, 0x1c3cae],
+  [0xffa6dc, 0xff52b4, 0xd42698, 0x6e1a80],
+  [0xffdc7a, 0xffae24, 0xf0701a, 0x9c2f22],
+  [0xcfaeff, 0x9b62ff, 0x6a35e4, 0x381c94],
+  [0xa8ffc8, 0x3ceb9c, 0x14b08c, 0x0e5c78],
+  [0xffa890, 0xff5c44, 0xe0284e, 0x7a1654],
+]
+const count = 17
+const meteors = Array.from({ length: count }, (_, i) => {
   const random = seededRandom(5051 + i * 67)
-  const crossing = i % 4 === 3
-  const angle = (crossing ? 0.16 : 0.72) * Math.PI + (random() - 0.5) * 0.3
+  // The slope of the frame's own diagonal, corner to corner.
+  const angle = Math.atan2(16, 9) + (random() - 0.5) * 0.04
   const big = i % 3 === 0
   // Aim each one at a point on the frame so none of them miss it.
-  const aim = { x: 20 + random() * 230, y: 30 + ((i * 0.618) % 1) * 400 }
-  const reach = 230 + random() * 150
+  const aim = { x: 15 + random() * 240, y: 40 + ((i * 0.618) % 1) * 400 }
+  const reach = 250 + random() * 130
   return {
-    x: aim.x - Math.cos(angle) * reach * 0.5,
-    y: aim.y - Math.sin(angle) * reach * 0.5,
+    x: aim.x - Math.cos(angle) * reach * 0.55,
+    y: aim.y - Math.sin(angle) * reach * 0.55,
     dx: Math.cos(angle),
     dy: Math.sin(angle),
     reach,
-    big,
-    tail: (big ? 120 : 64) + random() * 36,
-    at: 0.02 + (i / 34) * 0.72,
-    life: 0.34 + random() * 0.12,
-    ramp: [...['Olmn', 'fghi', 'kTUV', 'OPQR', 'Fvwx'][i % 5]].map(ink),
-    grain: Array.from({ length: 160 }, random),
+    thick: big ? 4 : 2.6,
+    tail: (big ? 170 : 110) + random() * 40,
+    at: (i / (count - 1)) * 0.5,
+    life: 0.51 + random() * 0.18,
+    ramp: streaks[i % streaks.length],
+    grain: Array.from({ length: 220 }, random),
   }
 })
 
 export function drawShootingStars(seconds: number, plot: Plot) {
-  for (const { x, y, dx, dy, reach, big, tail, at, life, ramp, grain } of meteors) {
+  for (const { x, y, dx, dy, reach, thick, tail, at, life, ramp, grain } of meteors) {
     const age = (seconds - finaleStart - at) / life
     if (age <= 0 || age >= 1) continue
     const head = reach * age
-    // The head burns out while the tail is still catching up.
-    const bright = Math.min(1, (1 - age) * 3.5)
-    const length = Math.min(head, tail)
-    for (let d = Math.floor(length); d >= 0; d--) {
+    // The whole streak dims as it burns out.
+    const bright = Math.min(1, (1 - age) * 3)
+    for (let d = Math.floor(Math.min(head, tail)); d >= 0; d--) {
       const left = 1 - d / tail
-      // The far end breaks up the way the planet trails do.
-      if (left < 0.6 && grain[(d + Math.floor(seconds * 30)) % grain.length] > left * 1.7) continue
+      // Only the very end breaks up, the way the planet trails do.
+      if (left < 0.3 && grain[(d + Math.floor(seconds * 20)) % grain.length] > left * 3) continue
       const px = Math.round(x + dx * (head - d)),
         py = Math.round(y + dy * (head - d))
-      const tone = left > 0.93 ? 0xfffdf0 : ramp[Math.min(3, Math.floor((1 - left) * 4))]
-      const alpha = bright * (0.3 + 0.7 * left)
-      plot(px, py, tone, alpha, 2.4 * alpha * left)
-      // Thick at the head, thinning to one pixel.
-      if (left > (big ? 0.4 : 0.72)) plot(px, py + 1, tone, alpha, 2 * alpha * left)
-      if (big && left > 0.7) plot(px + 1, py, tone, alpha, 2 * alpha * left)
+      const alpha = bright * (0.25 + 0.75 * left)
+      const size = Math.max(1, Math.round(thick * left ** 1.4 * Math.min(1, (d + 1) / 3)))
+      const tone = Math.min(3, Math.floor((1 - left) * 4.6))
+      for (let k = 0; k < size; k++) {
+        // The edges of a thick streak are one step deeper than its middle.
+        const side = size > 2 && (k === 0 || k === size - 1) ? 1 : 0
+        const color = ramp[Math.min(3, tone + side)]
+        plot(px + k - (size >> 1), py, color, alpha, 1.5 * alpha * left)
+      }
     }
-    const hx = Math.round(x + dx * head),
-      hy = Math.round(y + dy * head)
-    for (let d = big ? 5 : 2; d > 0; d--)
-      for (const [i, j] of [
-        [d, 0],
-        [-d, 0],
-        [0, d],
-        [0, -d],
-      ])
-        plot(hx + i, hy + j, 0xfffdf0, bright * (1 - d * 0.16), 2.6 * bright)
   }
 }
 

@@ -80,7 +80,8 @@ function band(value: number, threshold: number, top: number) {
 
 /**
  * Fill `out` with one 0xRRGGBB ink per cell. `scale` is the number of cells per cloud.
- * The clouds circle `cx`, `cy`, given in cells.
+ * The clouds circle `cx`, `cy`, given in cells. `fade` thins them to empty space over that
+ * many cells at the top and bottom.
  */
 export function drawNebula(
   out: Uint32Array,
@@ -90,6 +91,7 @@ export function drawNebula(
   scale: number,
   cx: number,
   cy: number,
+  fade = 0,
 ) {
   const time = flow.start + Math.floor(seconds * nebulaRate + 1e-6) / nebulaRate
   // The field is smooth, so sample it coarsely and interpolate between samples.
@@ -110,6 +112,7 @@ export function drawNebula(
       v = (y % step) / step
     const lightRow = (y & 3) * 4,
       hueRow = ((y + 1) & 3) * 4
+    const thin = fade ? ease(Math.min(1, y / fade, (height - 1 - y) / fade)) : 1
     for (let i = 0; i * step < width; i++) {
       const p = line + i,
         q = p + columns
@@ -120,7 +123,7 @@ export function drawNebula(
       const x0 = i * step
       for (let k = 0; k < step && x0 + k < width; k++) {
         const x = x0 + k
-        const level = band(d0 + d1 * k, bayer[lightRow + (x & 3)], levels)
+        const level = band((d0 + d1 * k) * thin, bayer[lightRow + (x & 3)], levels)
         // Offset the second matrix so hue and brightness never switch on the same dots.
         const ramp = band(h0 + h1 * k, bayer[hueRow + ((x + 2) & 3)], 2)
         out[y * width + x] = ramps[ramp][level]

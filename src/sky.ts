@@ -1,6 +1,8 @@
 import { drawNebula, nebulaRate, rgba, seededRandom } from './nebula.ts'
 
 const cell = 4
+// Browser bars on phones are painted in the color of empty space, so clouds thin out into it.
+const edge = matchMedia('(pointer: coarse)').matches ? 18 : 0
 
 // Stable positions keep the stars in place while the clouds drift behind them.
 export function mountSky(canvas: HTMLCanvasElement, playing: () => boolean) {
@@ -13,6 +15,9 @@ export function mountSky(canvas: HTMLCanvasElement, playing: () => boolean) {
   let cloudStep = -1
   let next = 0
   let last = 0
+  let shownWidth = 0,
+    shownHeight = 0,
+    middle = 0
   const stars: {
     x: number
     y: number
@@ -28,7 +33,7 @@ export function mountSky(canvas: HTMLCanvasElement, playing: () => boolean) {
       cloudStep = step
       const { width, height } = clouds
       const scale = Math.max(48, Math.min(105, width * 0.32))
-      drawNebula(cloudInks, width, height, seconds, scale, width / 2, height * 0.47)
+      drawNebula(cloudInks, width, height, seconds, scale, width / 2, middle / cell, edge)
       const pixels = new Uint32Array(cloudPixels.data.buffer)
       for (let i = 0; i < pixels.length; i++) pixels[i] = rgba(cloudInks[i])
       cloudContext.putImageData(cloudPixels, 0, 0)
@@ -83,8 +88,13 @@ export function mountSky(canvas: HTMLCanvasElement, playing: () => boolean) {
     cancelAnimationFrame(next)
     if (document.hidden) return
     const ratio = Math.min(devicePixelRatio, 2)
-    const w = innerWidth,
-      h = innerHeight
+    // On iPhone the canvas also runs behind the address bar.
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    if (w === shownWidth && h === shownHeight) return draw(0)
+    shownWidth = w
+    shownHeight = h
+    middle = Math.min(h, innerHeight) * 0.47
     canvas.width = Math.round(w * ratio)
     canvas.height = Math.round(h * ratio)
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -98,8 +108,8 @@ export function mountSky(canvas: HTMLCanvasElement, playing: () => boolean) {
     stars.length = 0
     for (let i = 0; i < Math.max(160, (w * h) / 1550); i++) {
       const x = random() * w,
-        y = random() * h
-      const clear = Math.abs(x - w / 2) < 180 && Math.abs(y - h * 0.47) < 220
+        y = 6 + random() * (h - 12)
+      const clear = Math.abs(x - w / 2) < 180 && Math.abs(y - middle) < 220
       const rays = !clear && random() < 0.044
       const size = clear
         ? 0.27 + random() * 0.4

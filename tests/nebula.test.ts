@@ -44,3 +44,13 @@ it('mirrors the corner across its diagonal without overlapping pixels', () => {
     expect(Math.max(x, y)).toBeLessThan(cornerSize)
   }
 })
+
+it('thins out to empty space at both edges when asked', () => {
+  const out = new Uint32Array(100 * 200)
+  drawNebula(out, 100, 200, 0, 50, 50, 94, 18)
+  for (let x = 0; x < 100; x++) {
+    expect(out[x]).toBe(0x050412)
+    expect(out[199 * 100 + x]).toBe(0x050412)
+  }
+  expect(new Set(out).size).toBeGreaterThan(5)
+})
