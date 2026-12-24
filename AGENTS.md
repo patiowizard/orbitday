@@ -4,9 +4,9 @@
 
 **Live at https://orbitday.andresmakes.net.** The owner approved implementation and release on 24 December 2026. This is a Svelte + Vite site with a TypeScript pixel renderer shared between Canvas and a Node.js/FFmpeg video endpoint. It runs as one container on Tommy behind HTTPS. See [PLAN.md](PLAN.md) for the agreed experience. Update and rollback steps live in the local Tommy project.
 
-**Live from `artistic-direction` at `099f29d`.** Motion uses a local worker with one frame in flight. The owner confirmed smooth iPhone playback. Instagram Story imports from Photos look correct, while direct sharing on iPhone looks washed out. The live MP4 has consistent limited-range SDR Rec. 709 tags.
+**Live from `artistic-direction` at `1038ec0`.** Motion uses a local worker with one frame in flight. The owner confirmed smooth iPhone playback. Instagram Story imports from Photos look correct, while direct sharing on iPhone looks washed out. The live MP4 has consistent limited-range SDR Rec. 709 tags.
 
-**Approved for phone testing.** Stats has a tapered Earth trail and centered leader dots. Both Suns use textured pixel art without rays. Native MP4 preparation starts on Motion. Use `?fullrange` to compare direct Instagram sharing against the normal limited-range file. Verify the native sheet and Story colors on a physical iPhone before changing the default. Local type check, sprite check, 59 unit tests, build, six Chromium tests including MP4 and three targeted WebKit tests passed. The share sheet was simulated.
+**Deployed for phone testing.** Stats has a tapered Earth trail and centered leader dots. Both Suns use textured pixel art without rays. Native MP4 preparation starts on Motion. Use `?fullrange` to compare direct Instagram sharing against the normal limited-range file. Verify the native sheet and Story colors on a physical iPhone before changing the default. Local type check, sprite check, 59 unit tests, build, six Chromium tests including MP4 and four targeted WebKit tests passed. Public PNG and MP4 exports passed for both URLs with a simulated share sheet. Tommy encoded in about 8.5 seconds per file. Instagram and the physical share sheet still need testing.
 
 ## Product contract
 
@@ -51,3 +51,4 @@ Keep the shared files free of user names, birth dates, controls and branding. Be
 - 2026-12-24 — Owner approved deployment for phone testing. Released `099f29d` on Tommy. Previous image `1a38751` retained for rollback.
 - 2026-12-24 — Owner confirmed smooth iPhone playback and approved video preparation on opening Motion for native file sharing. Stats remains local. Updated the equatorial trail, Sun texture and dotted leaders. Compare native Story imports with and without `?fullrange` on an iPhone before changing the default range.
 - 2026-12-24 — Owner approved deployment of both color ranges with the standard range as default. Aligned the Stats orbit to the sky grid, cropped the Sun farther, used Alagard periods, brightened both totals and chose “In my lifetime…” as the heading.
+- 2026-12-24 — Deployed `1038ec0` after CI and verifying both color ranges on Tommy. Roll back to `099f29d` if needed.
