@@ -6,6 +6,8 @@
 
 Ask “When were you born?” with a date field and a **Show** button. Show the still first. Swipe or use accessible controls to switch to the animation. Save or share either file independently. Controls stay outside both exports. Calculate the results and play the animation on the device. Only a request to export the video contacts Tommy with the dates.
 
+Both slides run through today, including the fraction of the current year. At 21½, A reads **21.5 Earth orbits** and B stops at **21.5 Earth years**. Use the same captured end date and rounding for both.
+
 ### A · PNG
 
 “Since I was born…” sits above a large Earth sprite and **21 Earth orbits** for a 21st birthday. Below, one aligned list of seven smaller rows in order from Mercury to Neptune, skipping Earth. Each row has just the planet's pixel icon, its name and its orbit count.
@@ -14,11 +16,11 @@ Use enough precision to distinguish the outer planets. For 21 Earth years, examp
 
 ### B · MP4
 
-“Since I was born…” and a single Earth-years counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Give each planet a distinct color sampled from its sprite. Use it for a faint orbit line and a brighter trail that follows the same curve directly behind the sprite. Let the tail fade with distance. For example, Earth leaves blue, Mars rust red and Neptune indigo. Keep the trails thin enough that neighboring paths stay distinct. The counter and all eight positions follow the same clock. Hold the final positions and number, then stop.
+“Since I was born…” and a single Earth-years counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Give each planet a distinct color sampled from its sprite. Use it for a faint orbit line and a long, brighter trail that follows the same curve behind the sprite. Fade gradually from full color at the planet to the faint orbit line at the tail. For example, Earth leaves blue, Mars rust red and Neptune indigo. Keep the trails thin enough that neighboring paths stay distinct. The counter and all eight positions follow the same clock. Hold the final positions and number, then stop.
 
 Proposed timing is 14 seconds of motion and a one-second hold. Ease in from rest, reach peak speed halfway and ease all the way back to rest. For normalized time u, elapsed fraction is `6u⁵ − 15u⁴ + 10u³`. Its speed is a symmetric bell. For 21 years, the last three Earth orbits take about four seconds in total, with about 2.6 seconds for the last one alone.
 
-Keep sprites visible at peak speed. Limit trail length along the orbit so fast planets retain a visible head and tail. Sample the arc between frames to draw a continuous trail, including when Mercury crosses the starting angle. Check for strobing or apparent backward motion on a phone and in the saved video. The last frame must match A's Earth value. No cutaway, closing message or extra slide.
+Keep sprites visible at peak speed. Start by testing a tail up to three quarters of a lap long. Measure the fade along the orbit so the tail stays long as the animation slows and holds on the final frame. Cap it at the arc actually traveled since birth. A planet that has completed 0.13 orbits leaves only that arc. Never stack repeated laps into a solid band. Sample the arc between frames to draw a continuous trail, including when Mercury crosses the starting angle. Check for strobing or apparent backward motion on a phone and in the saved video. The last frame must match A's Earth value. No cutaway, closing message or extra slide.
 
 ## Design rules
 
@@ -56,4 +58,4 @@ Read-only checks on 24 December found SSH working, the tunnel connector and Ngin
 
 ## Review status
 
-The two-slide scope and planet-matched trails are settled. Assume both slides run through today, including fractional Earth years. The timing, fading tails and on-demand server export are proposed defaults. The owner will review the plan before implementation. Deployment stays manual and separate.
+The owner confirmed two slides through today, fractional Earth years and long fading trails matching each planet. The exact trail length, 15-second timing and on-demand server export are proposed defaults. The owner will review the plan before implementation. Deployment stays manual and separate.
