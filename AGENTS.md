@@ -9,7 +9,7 @@
 Ask only for a birthday. Return exactly two shareable 9:16 results with “Since I was born…” at the top. Both run through today, including fractional years. At 21½, show 21.5 Earth orbits on A and finish at 21.5 Earth years on B.
 
 - **A · Still.** Large Earth orbit total. Seven smaller rows, each with the planet's original pixel sprite, planet name and orbit count. Keep these in a single list.
-- **B · Animation.** Earth years passing at the top. All eight sprites orbit the Sun from above. Each orbit and its long fading trail use a distinct color drawn from that planet’s sprite. Keep the tail visible through the slowdown and stop. Only trace the arc traveled since birth. One clock accelerates smoothly to a midpoint peak and slows progressively over the final orbits. End on the result.
+- **B · Animation.** Earth years passing at the top. All eight sprites orbit the Sun from above. Each orbit and its long fading trail use a distinct color drawn from that planet’s sprite. Keep the tail visible through the slowdown and stop. Only trace the arc traveled since birth. Target 10 seconds total. One clock accelerates smoothly to a very fast midpoint and slows progressively over the final orbits. End on the result.
 
 Keep the shared files free of user names, birth dates, controls and branding. No theme picker, storytelling, trivia, extra stats, interactive planet breakdowns, taglines or closing screen. No generic card grids, pill badges, glowing gradients or decorative motion. Use Alagard and intentional pixel details.
 
@@ -32,3 +32,4 @@ Keep the shared files free of user names, birth dates, controls and branding. No
 - 2026-12-24 — Owner narrowed the product to a birthday input, orbit totals and a top-down animation. This supersedes the narrative, planet exploration and personalized ending in the first draft.
 - 2026-12-24 — Owner specified planet-colored orbital trails and visible video error codes. Server encoding on Tommy is acceptable. The plan proposes a single server encoder for all MP4 exports.
 - 2026-12-24 — Owner confirmed fractional years through today and long fading trails.
+- 2026-12-24 — Owner prefers a 10-second animation and welcomes a very fast midpoint.
