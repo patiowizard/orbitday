@@ -1,0 +1,38 @@
+name: Orbitday checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/export-art.mjs --check
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - run: npx playwright test --browser=webkit --grep 'accepts a birthday|motion controls'
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t orbitday:test .
+      - name: Smoke test the image
+        run: |
+          docker run --rm -d --name orbitday-test -p 127.0.0.1:4175:8080 orbitday:test
+          trap 'docker stop orbitday-test' EXIT
+          curl -fsS --retry 8 --retry-connrefused http://127.0.0.1:4175/health
+          curl -fsS http://127.0.0.1:4175/ | grep Orbitday
+          curl -fsS http://127.0.0.1:4175/api/video -H 'Content-Type: application/json' \
+            --data '{"birth":"2000-01-01","end":"2021-01-01"}' -o /tmp/sample.mp4
+          test -s /tmp/sample.mp4

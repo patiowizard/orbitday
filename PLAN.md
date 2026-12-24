@@ -1,10 +1,10 @@
-# Orbitday · proposal for review
+# Orbitday · implementation plan
 
-**Planning only · 24 December 2026.** Working address **orbitday.andresmakes.net**. The owner has specified the two results below. Implementation and launch are pending approval.
+**Implementation approved and built locally · 24 December 2026.** Proposed public address **orbitday.andresmakes.net**. Production deployment remains pending.
 
 ## One input, two slides
 
-Ask “When were you born?” with a date field and a **Show** button. Show the still first. Swipe or use accessible controls to switch to the animation. Save or share either file independently. Controls stay outside both exports. Calculate the results and play the animation on the device. Only a request to export the video contacts Tommy with the dates.
+Ask “When were you born?” with a date field and a **Show** button. Show the still first. Swipe or use accessible controls to switch to the animation. Save or share either file independently. Controls stay outside both exports. Calculate the results and play the animation on the device. Only a request to export the video sends dates to the server.
 
 Both slides run through today, including the fraction of the current year. At 21½, A reads **21.5 Earth orbits** and B stops at **21.5 Earth years**. Use the same captured end date and rounding for both.
 
@@ -18,7 +18,7 @@ Use enough precision to distinguish the outer planets. For 21 Earth years, examp
 
 “Since I was born…” and a single Earth-years counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Give each planet a distinct color sampled from its sprite. Use it for a faint orbit line and a long, brighter trail that follows the same curve behind the sprite. Fade gradually from full color at the planet to the faint orbit line at the tail. For example, Earth leaves blue, Mars rust red and Neptune indigo. Keep the trails thin enough that neighboring paths stay distinct. The counter and all eight positions follow the same clock. Hold the final positions and number, then stop.
 
-Target 10 seconds total. Accelerate smoothly from rest for the full first four seconds. Proposed pacing after that is peak speed from 4–6 s, gradual deceleration from 6–9.5 s and a final hold until 10 s.
+Target 10 seconds total. Accelerate smoothly from rest for the full first four seconds. The remaining timing is peak speed from 4–6 s, gradual deceleration from 6–9.5 s and a final hold until 10 s.
 
 Use half-cosine speed ramps joined smoothly to the fast middle. Integrate the speed and divide by the total area (5.75 seconds at peak speed) so every age lands exactly on the result. For 21 years, the clock peaks at about 3.65 Earth years per second. The last three Earth orbits take about 2.5 seconds, including about 1.7 seconds for the final lap.
 
@@ -27,11 +27,11 @@ Keep sprites visible at peak speed. Start by testing a tail up to three quarters
 ## Design rules
 
 - Use a solid dark field, readable light type, [Alagard by Hewett Tsoi](https://www.dafont.com/alagard.font) and a small shared pixel palette. Try a restrained pixel corner detail only if it leaves the numbers and paths clear. Verify font terms and credit the author on the site.
-- After approval, have Opus 5.6 draw the Sun and planets pixel by pixel in editable indexed grids. Check Earth and Saturn at their actual display sizes before completing the set. Save sources and PNGs. No generated images, downsampled photos, emoji substitutes or smoothing.
+- Opus 5.6 drew the Sun and planets pixel by pixel in editable indexed grids. Check Earth and Saturn at their actual display sizes before completing the set. Save sources and PNGs. No generated images, downsampled photos, emoji substitutes or smoothing.
 - Keep the rows together. Skip card grids, badges, glass panels, gradients, glows, decorative particles and unrelated animation. Keep copy to the input, results and working controls. No names of people, full dates, prompts to reflect, facts, slogans, watermarks, or exploration screens.
 - Review every extra element against the task of entering the date, reading the counts, following the motion or sharing the result. These checks draw on [Anthropic’s frontend guidance](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md) and [Supercharge Design’s UI critique](https://supercharge.design/blog/60-signs-of-ai-slop-in-ui-design).
 
-## Implementation after approval
+## Implementation
 
 1. **Page and art.** [Svelte, Vite](https://svelte.dev/docs/svelte/getting-started) and strict TypeScript for one static page. Use a shared TypeScript pixel buffer for the animation. Canvas 2D displays it in the browser and exports the still. Start at 270 × 480 and scale exactly 4× to 1080 × 1920. Keep text clear of Story controls. Include accessible text, keyboard navigation and tap-to-play for reduced motion.
 2. **One calculation.** Use the visitor's local calendar date for today, normalize both dates to noon UTC and calculate fractional orbits from elapsed days and [JPL mean orbital periods](https://ssd.jpl.nasa.gov/planets/phys_par.html). Compute approximate angles from [JPL elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html) within their 1800–2050 range. Use compact ring spacing and exaggerated planet sizes. Verify sample dates against [Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) during development. No live lookups, accounts, analytics or database.
@@ -48,6 +48,7 @@ Show the code, a short message and a retry action beside the export control. Kee
 | `VIDEO_BUSY` | Another video is rendering. Try again shortly. |
 | `VIDEO_ENCODE` | Couldn’t create the MP4. Try again. |
 | `VIDEO_TIMEOUT` | The video took too long. Try again. |
+| `VIDEO_INVALID` | Check your birth date. |
 | `VIDEO_NETWORK` | Couldn’t reach the server. Check your connection. |
 
 ## Deployment on Tommy
@@ -60,4 +61,4 @@ Read-only checks on 24 December found SSH working, the tunnel connector and Ngin
 
 ## Review status
 
-The owner confirmed two slides through today, fractional Earth years and long fading trails matching each planet. Target 10 seconds with acceleration from 0–4 s. The remaining timing, exact trail length and on-demand server export are proposed defaults. The owner will review the plan before implementation. Deployment stays manual and separate.
+The owner approved the two-slide build, including fractional years through today and long fading trails. The implementation uses 4 seconds of acceleration, 2 seconds at peak, 3.5 seconds of deceleration and a half-second hold. Each trail follows up to three quarters of a lap. MP4 rendering uses the same frames at 60 fps. See [AGENTS.md](AGENTS.md) for verification and remaining release checks.

@@ -2,7 +2,9 @@
 
 ## Current state · 24 December 2026
 
-**Planning only.** The owner clarified the scope. Review [PLAN.md](PLAN.md) for proposed timing, art, stack and deployment. Get approval before building the app or creating artwork. Live changes are a separate decision.
+**Built locally.** The owner approved implementation on 24 December 2026. This is a Svelte + Vite site with a TypeScript pixel renderer shared between Canvas and a Node.js/FFmpeg video endpoint. The public release remains separate. See [PLAN.md](PLAN.md) for the agreed experience and proposed Tommy route.
+
+Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (38 tests), `npm run build` and `npm run test:e2e` (3 tests) passed. Start with `npm start` after building. CI includes WebKit and Docker. Neither is available for full verification on this workstation. Next up are physical iPhone export and Instagram import checks, then owner review of the exact deployment route.
 
 ## Product contract
 
@@ -17,12 +19,12 @@ Keep the shared files free of user names, birth dates, controls and branding. No
 
 - Author pixel grids individually. Commit editable sources, palette and lossless exports. No image generation or automatic pixelation. Check the same icons on both slides at phone size.
 - One elapsed interval drives the stats, positions and counter. Test both endpoints, speed, trails, rounding and decoded frames. Keep scientific references in the project documentation.
-- Keep preview and PNG local. Proposed MP4 path uses Tommy and FFmpeg only on explicit video export. Disclose date processing before export. Keep dates out of logs, URLs, filenames and metadata. Clear temporary data after each job.
+- Keep preview and PNG local. The Node service runs FFmpeg only on explicit video export. Disclose date processing before export. Keep dates out of logs, URLs, filenames and metadata. Clear temporary data after each job.
 - Use stable error codes from [PLAN.md](PLAN.md) and keep preview, PNG and retry available after video failure. Verify the save and share flow on a phone with synthetic dates. Record any physical device checks still pending.
 
 ## Keeping this file current
 
-- When the owner approves the plan, record the date and scope below. Update this summary with the agreed stack, milestones and next step. Keep detailed decisions in [PLAN.md](PLAN.md).
+- Record future approvals and changes of scope below. Update this summary with the agreed stack, milestones and next step. Keep detailed decisions in [PLAN.md](PLAN.md).
 - With each milestone, update the current state, verified commands, checks still needed and what comes next. Keep [README.md](README.md) accurate. Use Git history for old drafts.
 - Follow the local Tommy runbook before server work. Confirm the exact port, route, DNS and rollback before changing production. Keep credentials and operator backups outside Git.
 
@@ -33,3 +35,4 @@ Keep the shared files free of user names, birth dates, controls and branding. No
 - 2026-12-24 — Owner specified planet-colored orbital trails and visible video error codes. Server encoding on Tommy is acceptable. The plan proposes a single server encoder for all MP4 exports.
 - 2026-12-24 — Owner confirmed fractional years through today and long fading trails.
 - 2026-12-24 — Owner prefers a 10-second animation with acceleration from 0–4 s and a very fast midpoint.
+- 2026-12-24 — Owner approved the build. Implemented both slides with original indexed art, Alagard and an on-demand MP4 service. No production changes.
