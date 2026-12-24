@@ -1,12 +1,15 @@
-import { names, periods, formatOrbits, angles, progress } from './astro.ts'
+import { names, periods, formatOrbits, angles } from './astro.ts'
+import { compileCurve, defaultCurve, duration } from './curve.ts'
+import { seededRandom } from './sky.ts'
 import { sprites, palette } from './art.ts'
+import { ornament } from './scroll.ts'
 import { glyphs } from './glyphs.ts'
 
-export const width = 270,
-  height = 480,
-  duration = 10
-const bg = 0x100f20,
-  ivory = 0xfff1c8,
+// Sprites and lettering stay on the original grid. Use a finer surface for light and arcs.
+export const width = 540,
+  height = 960
+const standardTiming = compileCurve(defaultCurve)
+const ivory = 0xfff1c8,
   gold = 0xf6c276,
   bronze = 0x9c704f
 const tau = 2 * Math.PI
@@ -15,7 +18,6 @@ const radii = [22, 35, 48, 61, 76, 92, 107, 121]
 const inks = Object.fromEntries(
   Object.entries(palette).map(([symbol, hex]) => [symbol, parseInt(hex.slice(1), 16)]),
 )
-const rgb = (color: number) => [color >> 16, (color >> 8) & 255, color & 255]
 const colors = [...'bgmuCLQU'].map((key) => inks[key])
 const spritePixels = Object.fromEntries(
   Object.entries(sprites).map(([key, rows]) => {
@@ -33,19 +35,79 @@ function textWidth(value: string) {
   return [...value].reduce((width, c) => width + glyphs[c][0], 0)
 }
 
+// Build the sky once for both slides. Each video frame varies only the star luminance.
+function makeBackground() {
+  const sky = new Uint8ClampedArray(width * height * 4)
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const u = x / width,
+        v = y / height
+      const red = Math.exp(-3 * ((u + 0.04) ** 2 + (v - 0.85) ** 2))
+      const blue = Math.exp(-3 * ((u - 1.05) ** 2 + (v - 0.16) ** 2))
+      const violet =
+        Math.exp(-4 * ((u - 0.1) ** 2 + (v + 0.15) ** 2)) +
+        Math.exp(-4 * ((u - 0.84) ** 2 + (v - 1.24) ** 2))
+      const i = 4 * (y * width + x)
+      sky[i] = 6 + 31 * red + 6 * blue + 21 * violet
+      sky[i + 1] = 5 + 5 * red + 16 * blue + 7 * violet
+      sky[i + 2] = 19 + 10 * red + 47 * blue + 36 * violet
+      sky[i + 3] = 255
+    }
+  const size = 94
+  const mask = ornament(size)
+  for (let i = 0; i < mask.length; i++) {
+    const alpha = mask[i]
+    if (!alpha) continue
+    const x = (i % size) + 13,
+      y = Math.floor(i / size) + 13
+    for (const xx of [x, width - 1 - x])
+      for (const yy of [y, height - 1 - y]) {
+        const p = (yy * width + xx) * 4
+        sky[p] += (240 - sky[p]) * alpha
+        sky[p + 1] += (187 - sky[p + 1]) * alpha
+        sky[p + 2] += (110 - sky[p + 2]) * alpha
+      }
+  }
+  return sky
+}
+const backdrop = makeBackground()
+const random = seededRandom(7126)
+const stars = Array.from({ length: 320 }, () => ({
+  x: 3 + Math.floor(random() * (width - 6)),
+  y: 3 + Math.floor(random() * (height - 6)),
+  phase: random() * tau,
+  rate: 0.7 + random() * 1.4,
+  alpha: 0.18 + random() ** 2 * 0.56,
+  ink: random() < 0.45 ? 0xabc6ff : 0xffebdb,
+}))
+
 class Frame {
-  data = new Uint8ClampedArray(width * height * 4)
-  constructor() {
-    const [r, g, b] = rgb(bg)
-    for (let i = 0; i < this.data.length; i += 4) {
-      this.data[i] = r
-      this.data[i + 1] = g
-      this.data[i + 2] = b
-      this.data[i + 3] = 255
+  data = backdrop.slice()
+  constructor(seconds = 0) {
+    for (const star of stars) {
+      const a = star.alpha * (0.78 + 0.22 * Math.sin(star.phase + seconds * star.rate))
+      this.light(star.x, star.y, star.ink, a)
+      if (star.alpha > 0.4) {
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ])
+          this.light(star.x + dx, star.y + dy, star.ink, a * 0.28)
+      }
     }
   }
   dot(x: number, y: number, color: number, alpha = 1) {
-    const p = (Math.round(y) * width + Math.round(x)) * 4
+    const left = Math.round(x) * 2,
+      top = Math.round(y) * 2
+    this.light(left, top, color, alpha)
+    this.light(left + 1, top, color, alpha)
+    this.light(left, top + 1, color, alpha)
+    this.light(left + 1, top + 1, color, alpha)
+  }
+  light(x: number, y: number, color: number, alpha: number) {
+    const p = (y * width + x) * 4
     const d = this.data
     d[p] += ((color >> 16) - d[p]) * alpha
     d[p + 1] += (((color >> 8) & 255) - d[p + 1]) * alpha
@@ -90,24 +152,6 @@ class Frame {
     }
     this.dot(x, y, ivory)
   }
-  trim() {
-    for (const dx of [-1, 1])
-      for (const dy of [-1, 1]) {
-        const corner = (x: number, y: number, color = bronze) =>
-          this.dot(dx === 1 ? x : width - 1 - x, dy === 1 ? y : height - 1 - y, color)
-        for (let i = 9; i < 43; i++) {
-          corner(i, 9)
-          corner(9, i)
-        }
-        for (let i = 0; i <= 5; i++) {
-          corner(9 + i, 14 - i, gold)
-          corner(14 + i, 19 - i, gold)
-          corner(14 - i, 19 - i, gold)
-          corner(14 + i, 9 + i, gold)
-        }
-        corner(14, 14, ivory)
-      }
-  }
 }
 
 export function orbitText(index: number, days: number) {
@@ -119,7 +163,6 @@ export function drawStill(birthDay: number, endDay: number) {
   const f = new Frame(),
     days = endDay - birthDay
   const earth = formatOrbits(days / periods[2])
-  f.trim()
   f.text('Since I was born...', 135, 49)
   f.sprite('Earth', 135, 100, 3)
   f.star(94, 105, 3)
@@ -139,46 +182,58 @@ export function drawStill(birthDay: number, endDay: number) {
   return f.data
 }
 
-// Store polar coordinates. Each ring is rasterized once, so the tail can fade
-// along the swept arc without bright seams or gaps as the frame rate changes.
+// Subpixel distances let the colored arc taper smoothly, with no untraveled ring.
 const cx = 135,
   cy = 273
-const rings = radii.map((r) => {
-  const pixels: { x: number; y: number; angle: number; core: boolean }[] = []
-  for (let y = -r; y <= r; y++)
-    for (let x = -r; x <= r; x++) {
-      const distance = Math.abs(Math.hypot(x, y) - r)
-      if (distance < 1.1)
-        pixels.push({ x: cx + x, y: cy - y, angle: Math.atan2(y, x), core: distance < 0.56 })
+const arcs = radii.map((r) => {
+  const pixels: { x: number; y: number; angle: number; distance: number }[] = []
+  const radius = r * 2
+  for (let y = -radius - 5; y <= radius + 5; y++)
+    for (let x = -radius - 5; x <= radius + 5; x++) {
+      const distance = Math.abs(Math.hypot(x + 0.5, y + 0.5) - radius)
+      if (distance < 5)
+        pixels.push({
+          x: cx * 2 + x,
+          y: cy * 2 - y - 1,
+          angle: Math.atan2(y + 0.5, x + 0.5),
+          distance,
+        })
     }
   return pixels
 })
 
-export function drawVideo(birthDay: number, endDay: number, seconds: number) {
-  const f = new Frame()
-  const elapsed = (endDay - birthDay) * progress(seconds)
+export function drawVideo(
+  birthDay: number,
+  endDay: number,
+  seconds: number,
+  timing = standardTiming,
+) {
+  const fraction = timing.progress(seconds)
+  const f = new Frame(Math.min(seconds, duration))
+  const elapsed = (endDay - birthDay) * fraction
   const start = angles(birthDay),
     now = angles(birthDay + elapsed)
-  const previous = angles(birthDay + (endDay - birthDay) * progress(seconds - 1 / 30))
-  f.trim()
+  const previous = angles(birthDay + (endDay - birthDay) * timing.progress(seconds - 1 / 30))
   f.text('Since I was born...', 135, 49)
   // A stable number of decimal places keeps the counter from jumping at whole years.
   const value = elapsed / periods[2]
   const years =
-    seconds >= 9.5 || endDay === birthDay
+    fraction >= 1 || endDay === birthDay
       ? formatOrbits(value)
       : value.toFixed(endDay - birthDay < periods[2] ? 2 : 1)
   f.text(years, 135, 76, gold, 2)
   f.text(Number(years) === 1 ? 'Earth year' : 'Earth years', 135, 110)
   f.sprite('Sun', cx, cy)
-  rings.forEach((ring, i) => {
+  arcs.forEach((arc, i) => {
     const length = Math.min(0.75 * tau, now[i] - start[i])
     const phase = now[i] % tau
-    for (const { x, y, angle, core } of ring) {
+    for (const { x, y, angle, distance } of arc) {
       const delta = (phase - angle + 2 * tau) % tau
-      const brightness = delta < length ? 0.88 * (1 - delta / length) ** 1.4 : 0
-      if (core || brightness > 0)
-        f.dot(x, y, colors[i], core ? 0.18 + brightness : brightness * 0.72)
+      if (delta >= length) continue
+      const fade = 1 - delta / length
+      const core = Math.max(0, Math.min(1, 0.92 + 1.1 * fade - distance))
+      const halo = 0.2 * Math.max(0, 1 - distance / 5) ** 2
+      f.light(x, y, colors[i], Math.min(1, core + halo) * fade)
     }
   })
   names.forEach((name, i) => {
@@ -214,8 +269,8 @@ export async function exportPng(pixels: Uint8ClampedArray) {
   original.height = height
   paint(original, pixels)
   const target = document.createElement('canvas')
-  target.width = width * 4
-  target.height = height * 4
+  target.width = width * 2
+  target.height = height * 2
   const context = target.getContext('2d')!
   context.imageSmoothingEnabled = false
   context.drawImage(original, 0, 0, target.width, target.height)

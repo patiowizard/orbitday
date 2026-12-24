@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { dayNumber } from '../src/astro.ts'
-import { drawVideo, width, height, duration } from '../src/render.ts'
+import { duration, compileCurve, defaultCurve, validCurve, type Knot } from '../src/curve.ts'
+import { drawVideo, width, height } from '../src/render.ts'
 
 const DAY_MS = 86_400_000
 const FPS = 60
@@ -15,6 +16,7 @@ const MAX_VIDEO_BYTES = 32 * 1024 * 1024
 export interface VideoDates {
   birthDay: number
   endDay: number
+  curve?: Knot[]
 }
 
 export function parseVideoDates(body: string, now = Date.now()): VideoDates | null {
@@ -28,7 +30,8 @@ export function parseVideoDates(body: string, now = Date.now()): VideoDates | nu
   if (
     typeof payload !== 'object' ||
     payload === null ||
-    Object.keys(payload).length !== 2 ||
+    Object.keys(payload).some((key) => !['birth', 'end', 'curve'].includes(key)) ||
+    ('curve' in payload && !validCurve(payload.curve)) ||
     !('birth' in payload) ||
     !('end' in payload) ||
     typeof payload.birth !== 'string' ||
@@ -52,13 +55,19 @@ export function parseVideoDates(body: string, now = Date.now()): VideoDates | nu
     return null
   }
 
-  return { birthDay, endDay }
+  return { birthDay, endDay, ...('curve' in payload ? { curve: payload.curve as Knot[] } : {}) }
 }
 
-function* videoFrames({ birthDay, endDay }: VideoDates, signal: AbortSignal) {
+function* videoFrames({ birthDay, endDay, curve }: VideoDates, signal: AbortSignal) {
+  const timing = compileCurve(curve ?? defaultCurve)
   for (let index = 0; index < FRAME_COUNT; index++) {
     signal.throwIfAborted()
-    const pixels = drawVideo(birthDay, endDay, index / FPS)
+    const pixels = drawVideo(
+      birthDay,
+      endDay,
+      index === FRAME_COUNT - 1 ? duration : index / FPS,
+      timing,
+    )
     if (pixels.byteLength !== RAW_FRAME_BYTES) throw new Error('Invalid video frame size')
     yield Buffer.from(pixels.buffer, pixels.byteOffset, pixels.byteLength)
   }
@@ -82,7 +91,7 @@ export async function encodeVideo(dates: VideoDates, signal: AbortSignal): Promi
         '-pixel_format',
         'rgba',
         '-video_size',
-        '270x480',
+        `${width}x${height}`,
         '-framerate',
         String(FPS),
         '-i',

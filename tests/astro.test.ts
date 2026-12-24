@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { angles, dayNumber, formatOrbits, names, periods, progress, today } from '../src/astro.ts'
+import { angles, dayNumber, formatOrbits, names, periods, today } from '../src/astro.ts'
 
 // JPL Horizons geometric vectors in the J2000 ecliptic, centered on the Sun.
 // Targets 199, 299, 3, 499, 5, 6, 7, 8. Longitudes are atan2(y, x) in degrees
@@ -110,37 +110,5 @@ describe('orbit counts', () => {
     expect(formatOrbits(0.005)).toBe('0.01')
     expect(formatOrbits(1.205)).toBe('1.21')
     expect(formatOrbits(0.7)).toBe('0.7')
-  })
-})
-
-describe('animation clock', () => {
-  const speed = (second: number) => (progress(second + 0.001) - progress(second - 0.001)) / 0.002
-
-  it('starts at zero and holds exactly at completion', () => {
-    expect(progress(-1)).toBe(0)
-    expect(progress(0)).toBe(0)
-    expect(progress(9.499)).toBeLessThan(1)
-    expect(progress(9.5)).toBe(1)
-    expect(progress(10)).toBe(1)
-    expect(progress(11)).toBe(1)
-  })
-
-  it('accelerates for four seconds, cruises for two, then decelerates to rest', () => {
-    expect(speed(0)).toBeCloseTo(0, 7)
-    expect(speed(1)).toBeLessThan(speed(2))
-    expect(speed(2)).toBeLessThan(speed(3))
-    expect(speed(3)).toBeLessThan(speed(3.9))
-
-    expect(progress(4)).toBeCloseTo(2 / 5.75, 12)
-    expect(progress(6)).toBeCloseTo(4 / 5.75, 12)
-    for (const time of [4, 5, 6]) {
-      expect(speed(time)).toBeCloseTo(1 / 5.75, 7)
-    }
-
-    expect(speed(6.1)).toBeLessThan(speed(6))
-    expect(speed(7)).toBeLessThan(speed(6.1))
-    expect(speed(8)).toBeLessThan(speed(7))
-    expect(speed(9)).toBeLessThan(speed(8))
-    expect(speed(9.5)).toBeCloseTo(0, 7)
   })
 })

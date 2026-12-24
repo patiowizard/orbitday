@@ -113,19 +113,6 @@ export function angles(day: number): number[] {
   })
 }
 
-// Integral of a half-cosine ramp from rest to peak speed.
-function rampArea(seconds: number, duration: number): number {
-  return (seconds - (duration / Math.PI) * Math.sin((Math.PI * seconds) / duration)) / 2
-}
-
-export function progress(seconds: number): number {
-  if (seconds <= 0) return 0
-  if (seconds < 4) return rampArea(seconds, 4) / 5.75
-  if (seconds <= 6) return (seconds - 2) / 5.75
-  if (seconds < 9.5) return 1 - rampArea(9.5 - seconds, 3.5) / 5.75
-  return 1
-}
-
 const tenths = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, useGrouping: false })
 const hundredths = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, useGrouping: false })
 

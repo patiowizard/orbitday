@@ -35,3 +35,37 @@ describe('video export date validation', () => {
     expect(parseVideoDates(body, today)).toBeNull()
   })
 })
+
+describe('speed curve validation', () => {
+  const json = (curve: unknown) => JSON.stringify({ birth: '2000-01-01', end: '2020-01-01', curve })
+  it('keeps user timing points for the encoder', () => {
+    const curve = [
+      [0, 0],
+      [8, 2],
+      [20, 0],
+    ]
+    expect(parseVideoDates(json(curve), today)?.curve).toEqual(curve)
+  })
+  it('rejects invalid curves before rendering', () => {
+    for (const invalid of [
+      null,
+      [],
+      [
+        [0, 0],
+        [20, 0],
+      ],
+      [
+        [0, 0],
+        [21, 2],
+      ],
+      [
+        [0, 1],
+        [7, -1],
+        [20, 1],
+      ],
+      'curve',
+    ]) {
+      expect(parseVideoDates(json(invalid), today)).toBeNull()
+    }
+  })
+})

@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { encodeVideo, parseVideoDates } from './video.ts'
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url))
-const MAX_BODY_BYTES = 256
+const MAX_BODY_BYTES = 1024
 const BODY_TIMEOUT_MS = 5_000
-const VIDEO_TIMEOUT_MS = 50_000
+const VIDEO_TIMEOUT_MS = 90_000
 const VIDEO_START_INTERVAL_MS = 1_000
 
 const STATIC_TYPES: Record<string, string> = {

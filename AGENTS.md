@@ -4,16 +4,16 @@
 
 **Built locally.** The owner approved implementation on 24 December 2026. This is a Svelte + Vite site with a TypeScript pixel renderer shared between Canvas and a Node.js/FFmpeg video endpoint. The public release remains separate. See [PLAN.md](PLAN.md) for the agreed experience and proposed Tommy route.
 
-Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (38 tests), `npm run build` and `npm run test:e2e` (3 tests) passed. Start with `npm start` after building. WebKit browser tests passed in GitHub Actions. CI also builds the Docker image and requests an MP4 from it. Next up are physical iPhone export and Instagram import checks, then owner review of the exact deployment route.
+Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (44 tests), `npm run build` and `npm run test:e2e` (4 tests) passed. Start with `npm start` after building. WebKit browser tests passed in GitHub Actions. CI also builds the Docker image and requests an MP4 from it. Next up are physical iPhone export and Instagram import checks, then owner review of the exact deployment route.
 
 ## Product contract
 
 Ask only for a birthday. Return exactly two shareable 9:16 results with “Since I was born…” at the top. Both run through today, including fractional years. At 21½, show 21.5 Earth orbits on A and finish at 21.5 Earth years on B.
 
 - **A · Still.** Large Earth orbit total. Seven smaller rows, each with the planet's original pixel sprite, planet name and orbit count. Keep these in a single list.
-- **B · Animation.** Earth years passing at the top. All eight sprites orbit the Sun from above. Each orbit and its long fading trail use a distinct color drawn from that planet’s sprite. Keep the tail visible through the slowdown and stop. Only trace the arc traveled since birth. Target 10 seconds total. One clock accelerates smoothly for the full first four seconds, runs very fast in the middle and slows progressively over the final orbits. End on the result.
+- **B · Animation.** Earth years passing at the top. All eight sprites orbit the Sun from above. Each long fading trail uses a distinct color drawn from its planet. Leave untraveled arcs blank. Keep the tail visible through the slowdown and stop. Only trace the arc traveled since birth. Use the shared 20-second speed curve with a gentle start. Display an editable graph at the right of Motion on desktop. Use the edited curve for all exports. End on the result.
 
-Keep the shared files free of user names, birth dates, controls and branding. No theme picker, storytelling, trivia, extra stats, interactive planet breakdowns, taglines or closing screen. No generic card grids, pill badges, glowing gradients or decorative motion. Use Alagard and intentional pixel details.
+Keep the shared files free of user names, birth dates, controls and branding. No theme picker, storytelling, trivia, extra stats, interactive planet breakdowns, taglines or closing screen. Use a dark purple, red and blue space gradient with subtly twinkling stars. Keep stars tiny on both slides. Use two simple gold scrolls per corner and Alagard for type. No landscape, permanent orbit lines, card grids or pill badges.
 
 ## Quality checks
 
@@ -36,3 +36,4 @@ Keep the shared files free of user names, birth dates, controls and branding. No
 - 2026-12-24 — Owner confirmed fractional years through today and long fading trails.
 - 2026-12-24 — Owner prefers a 10-second animation with acceleration from 0–4 s and a very fast midpoint.
 - 2026-12-24 — Owner approved the build. Implemented both slides with original indexed art, Alagard and an on-demand MP4 service. No production changes.
+- 2026-12-24 — Owner replaced the first timing with a 20-second editable curve and requested dark space, tiny stars, smooth fading tails, two simple curving strokes per corner and consistent date casing.

@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { drawVideo } from '../src/render.ts'
+import { compileCurve, type Knot } from '../src/curve.ts'
 import { dayNumber } from '../src/astro.ts'
 
 async function enter(page: Page) {
@@ -56,6 +57,9 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
   await enter(page)
   await page.getByText('Motion').click()
   await expect(page.getByText('Pause')).toBeVisible()
+  await page.setViewportSize({ width: 1200, height: 840 })
+  await page.getByLabel('Speed', { exact: true }).fill('1.25')
+  await page.getByLabel('Speed', { exact: true }).press('Tab')
   const pending = page.waitForResponse('**/api/video')
   await page.getByText('Create MP4').click()
   await expect(page.getByText('Rendering...')).toBeVisible()
@@ -65,6 +69,9 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
   expect(busy.status()).toBe(429)
   const response = await pending
   expect(response.status()).toBe(200)
+  const points: Knot[] = response.request().postDataJSON().curve
+  expect(points[1][1]).toBe(1.25)
+  const timing = compileCurve(points)
   expect(response.headers()['cache-control']).toBe('no-store')
   const download = page.waitForEvent('download')
   await page.getByText('Save MP4').click()
@@ -82,32 +89,72 @@ test('encode and download a real MP4 with the same timeline as the preview', asy
     width: 1080,
     height: 1920,
     r_frame_rate: '60/1',
-    nb_frames: '600',
+    nb_frames: '1200',
   })
-  expect(Number(data.streams[0].duration)).toBe(10)
-  for (const sec of [0, 5, 9.9]) {
-    const decoded = execFileSync('ffmpeg', [
-      '-loglevel',
-      'error',
-      '-ss',
-      String(sec),
-      '-i',
-      path,
-      '-frames:v',
-      '1',
-      '-vf',
-      'scale=270:480:flags=neighbor',
-      '-f',
-      'rawvideo',
-      '-pix_fmt',
-      'rgba',
-      '-',
-    ])
-    const expected = drawVideo(dayNumber('2004-01-01'), dayNumber('2025-07-02'), sec)
+  expect(Number(data.streams[0].duration)).toBe(20)
+  for (const sec of [0, 10, 19.9]) {
+    const decoded = execFileSync(
+      'ffmpeg',
+      [
+        '-loglevel',
+        'error',
+        '-ss',
+        String(sec),
+        '-i',
+        path,
+        '-frames:v',
+        '1',
+        '-vf',
+        'scale=540:960:flags=neighbor',
+        '-f',
+        'rawvideo',
+        '-pix_fmt',
+        'rgba',
+        '-',
+      ],
+      { maxBuffer: 4 * 1024 * 1024 },
+    )
+    const expected = drawVideo(dayNumber('2004-01-01'), dayNumber('2025-07-02'), sec, timing)
     expect(decoded.length).toBe(expected.length)
     let error = 0
     for (let i = 0; i < expected.length; i++) error += Math.abs(decoded[i] - expected[i])
     expect(error / expected.length).toBeLessThan(3)
   }
-  await expect(page.getByText('Replay')).toBeVisible({ timeout: 12000 })
+  await expect(page.getByText('Replay', { exact: true })).toBeVisible({ timeout: 22000 })
+  await page.getByText('Reset').click()
+  await expect(page.getByText('Create MP4')).toBeVisible()
+})
+
+test('desktop speed control adds, drags, scrubs, replays and resets points', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await enter(page)
+  await page.getByText('Motion').click()
+  const editor = page.getByRole('complementary', { name: 'Speed curve' })
+  await expect(editor).toBeHidden()
+  await page.setViewportSize({ width: 1152, height: 800 })
+  const graph = page.getByRole('group', { name: 'Edit speed over time' })
+  const box = (await graph.boundingBox())!
+  const point = editor.locator('g[data-index]')
+  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.5)
+  await expect(point).toHaveCount(9)
+  const seconds = page.getByLabel('Time (s)')
+  await expect(seconds).toHaveValue('5')
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.25, { steps: 5 })
+  await page.mouse.up()
+  await expect(seconds).toHaveValue('6')
+  await expect(page.getByLabel('Speed', { exact: true })).toHaveValue('1.5')
+  await page.getByLabel('Seek animation').fill('8')
+  await expect(editor.locator('output')).toHaveText('8.0s')
+  await editor.getByText('Replay from start').click()
+  await expect(page.getByText('Pause')).toBeVisible()
+  await page.getByText('Pause').click()
+  await editor.getByText('Remove').click()
+  await expect(point).toHaveCount(8)
+  await point.nth(2).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(seconds).toHaveValue('7.1')
+  await editor.getByText('Reset').click()
+  await expect(seconds).toHaveValue('3')
 })

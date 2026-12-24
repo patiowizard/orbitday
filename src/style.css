@@ -8,7 +8,7 @@
   color: #fff1cf;
   color-scheme: dark;
   --gold: #ffcf80;
-  --frame: #aa805a;
+  --frame: #e4b46d;
   --cut: polygon(
     0 5px,
     5px 5px,
@@ -44,47 +44,35 @@ svg {
   height: 100%;
   pointer-events: none;
 }
+.sky {
+  image-rendering: auto;
+  background:
+    radial-gradient(ellipse 74% 78% at -6% 85%, #57172b99, transparent),
+    radial-gradient(ellipse 73% 81% at 105% 20%, #142c67bf, transparent),
+    radial-gradient(ellipse 76% 65% at 64% 117%, #37154cab, transparent),
+    radial-gradient(ellipse 77% 62% at 15% -5%, #32124eaa, transparent), #060514;
+}
 .corners {
   inset: 20px;
   width: auto;
   height: auto;
   color: var(--frame);
 }
-.corners i {
+.corners svg {
   position: absolute;
-  width: clamp(32px, 6vw, 92px);
-  height: clamp(32px, 6vw, 92px);
-  border-top: 2px solid;
-  border-left: 2px solid;
+  width: clamp(72px, 10vw, 140px);
+  aspect-ratio: 1;
+  shape-rendering: geometricPrecision;
 }
-.corners i::before,
-.corners i::after {
-  content: '';
-  position: absolute;
-  left: 5px;
-  top: 5px;
-  width: 11px;
-  height: 11px;
-  border: 2px solid #d2a669;
-  transform: rotate(45deg);
-}
-.corners i::after {
-  background: var(--gold);
-  width: 5px;
-  height: 5px;
-  left: 10px;
-  top: 10px;
-  border: 0;
-}
-.corners i:nth-child(2) {
+.corners svg:nth-child(2) {
   right: 0;
   transform: scaleX(-1);
 }
-.corners i:nth-child(3) {
+.corners svg:nth-child(3) {
   bottom: 0;
   transform: scaleY(-1);
 }
-.corners i:nth-child(4) {
+.corners svg:nth-child(4) {
   bottom: 0;
   right: 0;
   transform: scale(-1);
@@ -94,7 +82,7 @@ main {
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 32px 0 max(76px, 12svh);
+  padding: 32px 0 max(52px, 7svh);
 }
 .intro {
   width: min(86vw, 408px);
@@ -252,25 +240,21 @@ input::-webkit-datetime-edit-fields-wrapper {
 input::-webkit-datetime-edit-text {
   padding: 0 7px;
 }
-.hint,
 .calendar {
   position: absolute;
   pointer-events: none;
   top: 50%;
   transform: translateY(-50%);
 }
-.hint {
-  left: 15px;
-  color: #b6acc7;
-  font-size: 19px;
-  background: #17172f;
-  width: 70%;
-  line-height: 2;
-  letter-spacing: 1px;
-  padding-left: 5px;
+input[type='date'] {
+  text-transform: lowercase;
+  font-variant-numeric: tabular-nums;
 }
-input:focus + .hint {
-  display: none;
+input[type='date']:invalid {
+  color: #c5bbd3;
+}
+input::-webkit-datetime-edit {
+  text-transform: lowercase;
 }
 .calendar {
   width: 22px;
@@ -323,7 +307,7 @@ button:disabled {
   position: absolute;
   bottom: max(15px, env(safe-area-inset-bottom));
   padding: 3px 6px;
-  background: #10112bd1;
+  background: transparent;
   color: #c1bad7;
   font-size: 14px;
   text-decoration: none;
@@ -386,6 +370,7 @@ button:disabled {
   box-shadow: 0 0 0 1px #584365;
 }
 .sheet canvas {
+  image-rendering: auto;
   width: 100%;
   height: auto;
 }
@@ -413,7 +398,6 @@ p {
   color: white;
 }
 .notice p {
-  background: #100f20eb;
   padding: 4px;
 }
 p[role='alert'] {
@@ -424,12 +408,9 @@ p[role='alert'] {
   .corners {
     inset: 12px;
   }
-  .corners:has(+ .results) {
-    display: none;
-  }
-  .corners i {
-    width: 35px;
-    height: 35px;
+
+  .corners svg {
+    width: 64px;
   }
   .emblem img {
     width: 104px;
@@ -472,5 +453,25 @@ p[role='alert'] {
   }
   input {
     height: 45px;
+  }
+}
+
+@media (min-width: 860px) {
+  .results.editing {
+    grid-template-columns: auto minmax(360px, 460px);
+    justify-content: center;
+    column-gap: clamp(28px, 5vw, 84px);
+    padding-inline: 50px;
+  }
+}
+@media (max-width: 859px) {
+  .results.editing > aside {
+    display: none;
+  }
+}
+
+@media (max-width: 610px), (min-width: 860px) and (max-width: 1130px) {
+  .corners:has(+ .results) {
+    display: none;
   }
 }

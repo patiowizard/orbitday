@@ -1,17 +1,11 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { dayNumber, names, today } from './astro.ts'
-  import {
-    drawStill,
-    drawVideo,
-    duration,
-    exportPng,
-    height,
-    orbitText,
-    paint,
-    width,
-  } from './render.ts'
-  import { paintSky } from './sky.ts'
+  import { drawStill, drawVideo, exportPng, height, orbitText, paint, width } from './render.ts'
+  import { flourish } from './scroll.ts'
+  import { mountSky } from './sky.ts'
+  import CurveEditor from './CurveEditor.svelte'
+  import { compileCurve, defaultCurve, duration, type Knot } from './curve.ts'
 
   const errors = {
     VIDEO_BUSY: 'Another video is rendering. Try again shortly.',
@@ -40,18 +34,18 @@
   let rendering = $state(false)
   let playing = $state(false)
   let finished = $state(false)
-  let time = 0
+  let points = $state.raw<Knot[]>(defaultCurve)
+  let timing = $derived(compileCurve(points))
+  let time = $state(0)
   let startTime = 0
   let frame = 0
   let request: AbortController | undefined
   let touch: Touch | undefined
 
   onMount(() => {
-    const resize = () => paintSky(sky)
-    resize()
-    window.addEventListener('resize', resize)
+    const cleanup = mountSky(sky)
     return () => {
-      window.removeEventListener('resize', resize)
+      cleanup()
       pause()
       request?.abort()
     }
@@ -62,6 +56,36 @@
     playing = false
   }
 
+  function draw() {
+    paint(canvas, drawVideo(startDay, endDay, time, timing))
+  }
+
+  function invalidateMovie() {
+    request?.abort()
+    request = undefined
+    rendering = false
+    movie = undefined
+    failure = undefined
+  }
+
+  function changeCurve(next: Knot[]) {
+    points = next
+    invalidateMovie()
+    draw()
+  }
+
+  function seek(seconds: number) {
+    pause()
+    time = seconds
+    finished = seconds === duration
+    draw()
+  }
+
+  function replay() {
+    seek(0)
+    play()
+  }
+
   function play() {
     if (finished) time = 0
     finished = false
@@ -69,7 +93,7 @@
     startTime = performance.now() - time * 1000
     const advance = (now: number) => {
       time = Math.max(0, Math.min(duration, (now - startTime) / 1000))
-      paint(canvas, drawVideo(startDay, endDay, time))
+      draw()
       if (time < duration) frame = requestAnimationFrame(advance)
       else {
         playing = false
@@ -100,7 +124,7 @@
     } else {
       time = 0
       finished = false
-      paint(canvas, drawVideo(startDay, endDay, 0))
+      draw()
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play()
     }
   }
@@ -125,11 +149,9 @@
 
   async function edit() {
     pause()
-    request?.abort()
-    request = undefined
-    rendering = false
+    invalidateMovie()
     slide = 'form'
-    still = movie = failure = undefined
+    still = undefined
     await tick()
     dateInput.focus()
   }
@@ -140,12 +162,12 @@
     rendering = true
     const controller = new AbortController()
     request = controller
-    const timeout = setTimeout(() => controller.abort('timeout'), 60_000)
+    const timeout = setTimeout(() => controller.abort('timeout'), 95_000)
     try {
       const response = await fetch('/api/video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ birth: birthday, end }),
+        body: JSON.stringify({ birth: birthday, end, curve: points }),
         signal: controller.signal,
       })
       if (!response.ok) {
@@ -204,7 +226,12 @@
 
 <svelte:window
   onkeydown={(e) => {
-    if (slide === 'form') return
+    if (
+      slide === 'form' ||
+      e.defaultPrevented ||
+      (e.target instanceof Element && e.target.closest('aside'))
+    )
+      return
     if (e.key === 'Escape') void edit()
     if (e.key === 'ArrowLeft') void show('still')
     if (e.key === 'ArrowRight') void show('video')
@@ -223,8 +250,21 @@
 {/snippet}
 
 <canvas class="sky" aria-hidden="true" bind:this={sky}></canvas>
-<div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<main class={{ results: slide !== 'form' }}>
+<div class="corners" aria-hidden="true">
+  {#each [0, 1, 2, 3] as _}
+    <svg
+      viewBox="0 0 80 80"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.45"
+      stroke-linecap="round"
+    >
+      <path d={flourish} />
+      <path d={flourish} transform="matrix(0 1 1 0 0 0)" />
+    </svg>
+  {/each}
+</div>
+<main class={{ results: slide !== 'form', editing: slide === 'video' }}>
   {#if slide === 'form'}
     <div class="intro">
       <div class="emblem" aria-hidden="true">
@@ -250,7 +290,6 @@
             aria-describedby={validation ? 'validation' : undefined}
             oninput={() => (validation = '')}
           />
-          {#if !birthday}<span class="hint" aria-hidden="true">MM / DD / YYYY</span>{/if}
           <svg class="calendar" aria-hidden="true" viewBox="0 0 16 16">
             <path
               fill="currentColor"
@@ -319,5 +358,8 @@
         {/if}
       </div>
     </section>
+    {#if slide === 'video'}
+      <CurveEditor {points} {time} change={changeCurve} {replay} {seek} />
+    {/if}
   {/if}
 </main>
