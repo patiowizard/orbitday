@@ -51,7 +51,7 @@
   // The speed curve editor stays out of the public site. Open it with ?curve.
   const options = new URLSearchParams(location.search)
   const editor = options.has('curve')
-  const fullRange = options.has('fullrange')
+  const srgb = options.has('srgb')
   let failure = $state<keyof typeof errors>()
   let rendering = $state(false)
   let preparing = $derived(slide === 'video' && (rendering || (nativeVideo && !movie && !failure)))
@@ -276,7 +276,7 @@
       const response = await fetch('/api/video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ birth: birthday, end, curve: points, fullRange }),
+        body: JSON.stringify({ birth: birthday, end, curve: points, srgb }),
         signal: controller.signal,
       })
       if (!response.ok) {
@@ -432,7 +432,7 @@
       </form>
     </div>
     <a class="credit" href="https://www.dafont.com/alagard.font" target="_blank" rel="noreferrer">
-      Alagard by Hewett Tsoi
+      Font: Alagard by Hewett Tsoi
     </a>
   {:else}
     <section class="viewer" tabindex="-1" bind:this={result} aria-label="Your orbits">

@@ -13,9 +13,9 @@ describe('video export date validation', () => {
   })
 
   it('only accepts a boolean for the full-range export trial', () => {
-    const body = { birth: '2000-01-01', end: '2021-01-01', fullRange: true }
-    expect(parseVideoDates(JSON.stringify(body), today)?.fullRange).toBe(true)
-    expect(parseVideoDates(JSON.stringify({ ...body, fullRange: 'true' }), today)).toBeNull()
+    const body = { birth: '2000-01-01', end: '2021-01-01', srgb: true }
+    expect(parseVideoDates(JSON.stringify(body), today)?.srgb).toBe(true)
+    expect(parseVideoDates(JSON.stringify({ ...body, srgb: 'true' }), today)).toBeNull()
   })
 
   it('allows a newborn and an end date one day ahead of UTC', () => {

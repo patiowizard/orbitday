@@ -10,15 +10,15 @@ Both slides run through today, including the fraction of the current year. At 21
 
 ### A · PNG
 
-“In my lifetime…” sits above a large Earth sprite and **21 Earth orbits** for a 21st birthday. Below, one aligned list of seven smaller rows in order from Mercury to Neptune, skipping Earth. Each row has just the planet's pixel icon, its name and its orbit count.
+“I've been around…” sits above a large Earth sprite and **21 Earth orbits** for a 21st birthday. Below, one aligned list of seven smaller rows in order from Mercury to Neptune, skipping Earth. Each row has just the planet's pixel icon, its name and its orbit count.
 
 Use enough precision to distinguish the outer planets. For 21 Earth years, examples are Mercury **87.2 orbits**, Saturn **0.71 orbits** and Neptune **0.13 orbits**. Trim trailing zeros and show a small positive value as “<0.01” if it would round to zero. Keep numbers aligned. Center each dotted leader between visible glyphs. Taper the Earth trail from its equator toward both edges using the Motion palette and lighting. Show a textured, rayless solar limb at the top.
 
 ### B · MP4
 
-“In my lifetime…” and a single Earth-orbit counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Leave only the long pixel trail behind each planet. It starts thick and bright, thins to one pixel, then breaks up and flickers with small glints. Let it run out at the end of the traveled arc or three quarters of a lap, whichever is shorter. Keep the sprites sharp. No permanent rings.
+“I've been around…” and a single Earth-orbit counter at the top. Below, a fixed overhead view of the Sun and eight orbiting sprites. Reuse the icons from A. Leave only the long pixel trail behind each planet. It starts thick and bright, thins to one pixel, then breaks up and flickers with small glints. Let it run out at the end of the traveled arc or three quarters of a lap, whichever is shorter. Keep the sprites sharp. No permanent rings.
 
-Use a 13-second timeline. The default starts in motion, holds a gentle pace for 1.625 seconds, peaks at 4.745 seconds and eases down to a 0.325-second hold. Integrate a smooth speed curve and normalize its area so every edit still takes the planets from birth to today. Keep the final count identical to slide A. Finish with brief pixel fireworks around the total and one bright 1.4-second gleam per planet. Embed the small NASA credit between the lower corners on both slides.
+Use a 13-second timeline. The default starts in motion, holds a gentle pace for 1.625 seconds, peaks at 4.745 seconds and eases down to a 0.325-second hold. Once the total settles, shooting stars and fireworks cross the sky while light fills each planet, then all eight flash together. The last frame is clean, except that birthdays on December 24 and 25 swap the fireworks for glowing snowflakes that stay around the number. Integrate a smooth speed curve and normalize its area so every edit still takes the planets from birth to today. Keep the final count identical to slide A. Finish with brief pixel fireworks around the total and one bright 1.4-second gleam per planet. Embed the small NASA credit between the lower corners on both slides.
 
 ### Desktop timing controls
 

@@ -17,7 +17,7 @@ export interface VideoDates {
   birthDay: number
   endDay: number
   curve?: Knot[]
-  fullRange?: boolean
+  srgb?: boolean
 }
 
 export function parseVideoDates(body: string, now = Date.now()): VideoDates | null {
@@ -31,8 +31,8 @@ export function parseVideoDates(body: string, now = Date.now()): VideoDates | nu
   if (
     typeof payload !== 'object' ||
     payload === null ||
-    Object.keys(payload).some((key) => !['birth', 'end', 'curve', 'fullRange'].includes(key)) ||
-    ('fullRange' in payload && typeof payload.fullRange !== 'boolean') ||
+    Object.keys(payload).some((key) => !['birth', 'end', 'curve', 'srgb'].includes(key)) ||
+    ('srgb' in payload && typeof payload.srgb !== 'boolean') ||
     ('curve' in payload && !validCurve(payload.curve)) ||
     !('birth' in payload) ||
     !('end' in payload) ||
@@ -60,7 +60,7 @@ export function parseVideoDates(body: string, now = Date.now()): VideoDates | nu
   return {
     birthDay,
     endDay,
-    ...('fullRange' in payload && payload.fullRange === true ? { fullRange: true } : {}),
+    ...('srgb' in payload && payload.srgb === true ? { srgb: true } : {}),
     ...('curve' in payload ? { curve: payload.curve as Knot[] } : {}),
   }
 }
@@ -86,9 +86,9 @@ export async function encodeVideo(dates: VideoDates, signal: AbortSignal): Promi
   try {
     signal.throwIfAborted()
     const output = join(directory, 'orbitday.mp4')
-    // Convert the samples and tag the stream consistently. Changing the flag
-    // alone would lift blacks or clip the bright end on correctly managed players.
-    const range = dates.fullRange ? 'pc' : 'tv'
+    // The art is drawn in sRGB. The usual Rec. 709 label plays correctly almost everywhere, but
+    // an app that converts between the two lifts the dark tones. This changes only the label.
+    const transfer = dates.srgb ? 'iec61966-2-1' : 'bt709'
     const encoder = spawn(
       'ffmpeg',
       [
@@ -110,8 +110,8 @@ export async function encodeVideo(dates: VideoDates, signal: AbortSignal): Promi
         '-filter_threads',
         '1',
         '-vf',
-        `scale=1080:1920:flags=neighbor:in_range=pc:out_range=${range}:out_color_matrix=bt709,setsar=1,` +
-          `setparams=range=${range}:color_primaries=bt709:color_trc=bt709:colorspace=bt709`,
+        `scale=1080:1920:flags=neighbor:in_range=pc:out_range=tv:out_color_matrix=bt709,setsar=1,` +
+          `setparams=range=tv:color_primaries=bt709:color_trc=${transfer}:colorspace=bt709`,
         '-c:v',
         'libx264',
         '-profile:v',
@@ -131,13 +131,13 @@ export async function encodeVideo(dates: VideoDates, signal: AbortSignal): Promi
         '-pix_fmt',
         'yuv420p',
         '-color_range',
-        range,
+        'tv',
         '-colorspace',
         'bt709',
         '-color_primaries',
         'bt709',
         '-color_trc',
-        'bt709',
+        transfer,
         '-map_metadata',
         '-1',
         '-movflags',

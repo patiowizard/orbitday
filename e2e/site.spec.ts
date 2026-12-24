@@ -79,11 +79,11 @@ test('prepares one MP4 on Motion and shares directly on the first enabled tap', 
   })
   await page.route('**/api/video', async (route) => {
     renders++
-    expect(route.request().postDataJSON().fullRange).toBe(true)
+    expect(route.request().postDataJSON().srgb).toBe(true)
     await gate
     await route.fulfill({ contentType: 'video/mp4', body: 'video' })
   })
-  await enter(page, '/?fullrange')
+  await enter(page, '/?srgb')
   await page.getByRole('button', { name: 'Share image' }).click()
   expect(renders).toBe(0)
   await page.getByText('Motion', { exact: true }).click()

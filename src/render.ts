@@ -7,7 +7,8 @@ import { spinFrame, stepAt, turnSteps } from './spin.ts'
 import { Bloom } from './bloom.ts'
 import { makeTrails, type Plot } from './trail.ts'
 import { corner } from './corner.ts'
-import { drawFireworks, shineAt } from './finale.ts'
+import { drawFireworks, drawShootingStars, shineAt } from './finale.ts'
+import { drawSnow, isChristmasBirthday } from './snow.ts'
 import { drawScene } from './scene.ts'
 import { glyphs } from './glyphs.ts'
 
@@ -15,13 +16,14 @@ import { glyphs } from './glyphs.ts'
 export const width = 540,
   height = 960
 const standardTiming = compileCurve(defaultCurve)
-export const heading = 'In my lifetime...'
+export const heading = "I've been around..."
 const totalGold = 0xffdf88
 const ivory = 0xfff1c8,
   gold = 0xf6c276,
   bronze = 0x9c704f,
   dim = 0x9a8fb5
 const tau = 2 * Math.PI
+type Shine = NonNullable<ReturnType<typeof shineAt>>
 
 const radii = [22, 35, 48, 61, 76, 92, 107, 121]
 export const sun = { x: 135, y: 296 }
@@ -312,28 +314,52 @@ class Frame {
           bloom.add(left + px * scale + i, top + py * scale + j, color, glow)
         }
   }
-  /** Light crosses a planet once and flares off its bright side. */
-  gleam(name: string, x: number, y: number, age: number) {
+  /** Light fills the whole planet, then bursts out of it in one flash. */
+  gleam(name: string, x: number, y: number, { cover, fade, flash }: Shine) {
     const { w, h, cells } = drawingAt(name, this.seconds)
     const left = Math.round(x - w / 2),
       top = Math.round(y - h / 2)
-    const front = age * (w + h + 10) - 5
-    for (const [px, py] of cells) {
-      const near = 1 - Math.abs(px + py - front) / 5
-      if (near <= 0) continue
-      this.dot(left + px, top + py, 0xfffdf0, Math.min(1, near * 1.6))
-      bloom.add(left + px, top + py, 0xfffdf0, 3 * near)
+    const white = 0xfffdf0
+    const light = flash ? (1 - fade) ** 1.6 : 1
+    const front = cover * (w + h + 2)
+    if (flash) {
+      // A ring of light opens around the planet, with a solid burst inside it at the start.
+      const cx = left + w / 2 - 0.5,
+        cy = top + h / 2 - 0.5
+      const size = Math.min(w, h) / 2
+      const ring = size + 2 + 13 * (1 - (1 - fade) ** 2)
+      const burst = size + 3 - fade * 14
+      const reach = Math.ceil(ring + 2)
+      for (let j = -reach; j <= reach; j++)
+        for (let i = -reach; i <= reach; i++) {
+          const px = Math.round(cx) + i,
+            py = Math.round(cy) + j
+          const distance = Math.hypot(px - cx, py - cy)
+          if (distance < burst) this.dot(px, py, white, light)
+          else if (Math.abs(distance - ring) < 0.7) {
+            const alpha = 0.75 * (1 - fade) ** 2
+            this.dot(px, py, air[name].ink || 0xd9d0ff, alpha)
+            bloom.add(px, py, air[name].ink || 0xd9d0ff, alpha)
+          }
+        }
     }
-    const flare = Math.sin(age * Math.PI) ** 0.7
-    const size = Math.round(flare * 8)
-    const sx = Math.round(x - w * 0.28),
-      sy = Math.round(y - h * 0.3)
+    for (const [px, py] of cells) {
+      const lit = Math.max(0, Math.min(1, (front - px - py) / 2))
+      if (!lit) continue
+      this.dot(left + px, top + py, white, lit * light)
+      bloom.add(left + px, top + py, white, lit * (flash ? 5.5 * light : 1.4))
+    }
+    // Four long rays at the flash, short ones while the light builds.
+    const flare = flash ? (1 - fade) ** 1.3 : cover * 0.45
+    const size = Math.round(flare * 20)
+    const sx = Math.round(x),
+      sy = Math.round(y)
     for (let d = -size; d <= size; d++) {
-      const alpha = flare * (1 - Math.abs(d) / (size + 1))
-      this.dot(sx + d, sy, 0xfffdf0, alpha)
-      this.dot(sx, sy + d, 0xfffdf0, alpha)
-      bloom.add(sx + d, sy, 0xfff1c8, 6 * alpha)
-      bloom.add(sx, sy + d, 0xfff1c8, 6 * alpha)
+      const alpha = Math.min(1, flare * 1.4) * (1 - Math.abs(d) / (size + 1))
+      this.dot(sx + d, sy, white, alpha)
+      this.dot(sx, sy + d, white, alpha)
+      bloom.add(sx + d, sy, 0xfff1c8, 2.5 * alpha)
+      bloom.add(sx, sy + d, 0xfff1c8, 2.5 * alpha)
     }
   }
   /** The heading and credit shared by both slides. */
@@ -436,7 +462,9 @@ export function drawVideo(
     f.dot(x, y, ink, alpha)
     bloom.add(x, y, ink, glow)
   }
-  drawFireworks(f.seconds, plot)
+  drawShootingStars(f.seconds, plot)
+  if (isChristmasBirthday(birthDay)) drawSnow(f.seconds, plot)
+  else drawFireworks(f.seconds, plot)
   f.frameText()
   const years = yearCounter(elapsed / periods[2], endDay - birthDay, fraction)
   f.text(years, 135, 62, totalGold, 4, 'center', 1.65)
@@ -464,7 +492,7 @@ export function drawVideo(
       y = sun.y - radii[i] * Math.sin(now[i])
     f.sprite(name, x, y)
     const shine = shineAt(i, f.seconds)
-    if (shine !== undefined) f.gleam(name, x, y, shine)
+    if (shine) f.gleam(name, x, y, shine)
   })
   return f.finish()
 }
