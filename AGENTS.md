@@ -2,9 +2,9 @@
 
 ## Current state · 24 December 2026
 
-**Built locally.** The owner approved implementation on 24 December 2026. This is a Svelte + Vite site with a TypeScript pixel renderer shared between Canvas and a Node.js/FFmpeg video endpoint. The public release remains separate. See [PLAN.md](PLAN.md) for the agreed experience and proposed Tommy route.
+**Live at https://orbitday.andresmakes.net.** The owner approved implementation and release on 24 December 2026. This is a Svelte + Vite site with a TypeScript pixel renderer shared between Canvas and a Node.js/FFmpeg video endpoint. It runs as one container on Tommy behind HTTPS. See [PLAN.md](PLAN.md) for the agreed experience. Update and rollback steps live in the local Tommy project.
 
-Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (49 tests), `npm run build` and `npm run test:e2e` (4 tests) passed. Start with `npm start` after building. WebKit browser tests passed in GitHub Actions before the nebula change, which still needs a CI run. CI also builds the Docker image and requests an MP4 from it. Next up are physical iPhone export and Instagram import checks, then owner review of the exact deployment route.
+Verified locally with Node 26, FFmpeg and Chromium. `npm run check`, `node scripts/export-art.mjs --check`, `npm test` (49 tests), `npm run build` and `npm run test:e2e` (4 tests) passed. Start with `npm start` after building. GitHub Actions also passed WebKit and an MP4 export from the Docker image. The public site passed PNG and MP4 downloads in a phone-sized Chromium window. Next up are physical iPhone export and Instagram import checks.
 
 ## Product contract
 
@@ -41,3 +41,4 @@ Keep the shared files free of user names, birth dates, controls and branding. No
 - 2026-12-24 — Owner loves the nebula and asked for it darker and much slower. Whole years never show “.0” in the counter.
 - 2026-12-24 — Owner tuned the speed curve in the editor and chose it as the default.
 - 2026-12-24 — Owner asked for chunkier corner pixels without the thin inner line, a slightly faster nebula, and clouds that circle the planets around a darker gap.
+- 2026-12-24 — Owner approved the release with a DNS-only record through the existing Nginx Proxy Manager. Deployed `e7c1dfb`.

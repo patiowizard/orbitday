@@ -53,7 +53,7 @@ Show the code, a short message and a retry action beside the export control. Kee
 
 ## Deployment on Tommy
 
-Read-only checks on 24 December found SSH working, the tunnel connector and Nginx Proxy Manager running, no matching hostname or wildcard in Cloudflare, and no observed TCP listener on candidate port 4175. Recheck at release. Nothing is reserved.
+Released on 24 December 2026 through the existing Nginx Proxy Manager with TLS and a DNS-only record. The steps below are the original plan. The Cloudflare Tunnel option was not used.
 
 1. Package the static site, Node.js endpoint and FFmpeg in one non-root image tagged with the Git commit. Serve both the page and the export endpoint on the same origin. Limit container CPU and memory. Transfer over SSH. Use a matching Unraid Docker Manager template in the Websites group, bridge networking and a proposed host mapping of 4175 to 8080. No persistent app data or new router forward. Verify local health, template editability and restart behavior.
 2. Prefer the existing [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/) with a public HTTPS hostname pointing to the server's LAN HTTP service on the approved port. The available Cloudflare credential covers DNS only. The owner would add the published application route in Zero Trust. Check whether that creates the proxied CNAME before making a separate record. The alternative is the existing Nginx Proxy Manager with TLS and DNS-only routing, which needs a plan for home IP changes.
