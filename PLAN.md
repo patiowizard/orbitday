@@ -1,6 +1,6 @@
 # Orbitday · implementation plan
 
-**Implementation approved and built locally · 24 December 2026.** Proposed public address **orbitday.andresmakes.net**. Production deployment remains pending.
+**Live at https://orbitday.andresmakes.net · released 24 December 2026.** [AGENTS.md](AGENTS.md) tracks the current state.
 
 ## One input, two slides
 
@@ -27,7 +27,7 @@ The speed graph is hidden from visitors. Add `?curve` to the address to show it 
 ## Design rules
 
 - Use a slow, dithered nebula in deep purple, red and blue that turns around a darker center, readable light type, [Alagard by Hewett Tsoi](https://www.dafont.com/alagard.font) and a small shared pixel palette. Use one hand-placed gold pixel corner, mirrored to all four, and shining stars on the page and both slides. Keep the stars and nebula still for reduced motion on the page. Verify font terms and credit the author on the site.
-- On `artistic-direction`, [planet surfaces](src/spin.ts) rotate under fixed silhouettes at five steps per second. The [trail texture](src/trail.ts) flickers at the same cadence with sparse glints. Add a restrained, saturated glow around bright art without washing out its color ([src/bloom.ts](src/bloom.ts)). Give Earth the thickest atmosphere, the giants a soft one, Mars a faint one and Mercury none.
+- [Planet surfaces](src/spin.ts) rotate under fixed silhouettes at five steps per second. The [trail texture](src/trail.ts) flickers at the same cadence with sparse glints. Add a restrained, saturated glow around bright art without washing out its color ([src/bloom.ts](src/bloom.ts)). Give Earth the thickest atmosphere, the giants a soft one, Mars a faint one and Mercury none.
 - Opus 5.6 drew the Sun and planets pixel by pixel in editable indexed grids. Check Earth and Saturn at their actual display sizes before completing the set. Save sources and PNGs. No generated images, downsampled photos, emoji substitutes or smoothing.
 - Keep the rows together. Skip card grids, badges, glass panels and unrelated motion. Keep copy to the input, results and working controls. No names of people, full dates, prompts to reflect, facts, slogans, watermarks, or exploration screens.
 - Review every extra element against the task of entering the date, reading the counts, following the motion or sharing the result. These checks draw on [Anthropic’s frontend guidance](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md) and [Supercharge Design’s UI critique](https://supercharge.design/blog/60-signs-of-ai-slop-in-ui-design).
