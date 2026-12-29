@@ -1,0 +1,75 @@
+name: Orbitday checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/export-art.mjs --check
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - run: npx playwright test --browser=webkit --grep 'accepts a birthday|motion controls'
+  container:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --provenance=false --label "org.opencontainers.image.revision=$GITHUB_SHA" -t orbitday:test .
+      - name: Smoke test the image
+        run: |
+          docker run --rm -d --name orbitday-test -p 127.0.0.1:4175:8080 orbitday:test
+          trap 'docker stop --time 2 orbitday-test' EXIT
+          # The published port can reset connections before Node starts listening.
+          curl -fsS --retry 12 --retry-delay 1 --retry-all-errors --max-time 3 \
+            http://127.0.0.1:4175/health || { docker logs orbitday-test; exit 1; }
+          curl -fsS http://127.0.0.1:4175/ | grep Orbitday
+          curl -fsS http://127.0.0.1:4175/api/video -H 'Content-Type: application/json' \
+            --data '{"birth":"2000-01-01","end":"2021-01-01"}' -o /tmp/sample.mp4
+          test -s /tmp/sample.mp4
+      - name: Save the tested image for Tommy Deploy
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -eo pipefail
+          docker image save orbitday:test | gzip -1 > image.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: tommy-${{ github.sha }}
+          path: image.tar.gz
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
+  public-check:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Verify public HTTPS from outside the home network
+        run: |
+          set -eo pipefail
+          url=https://orbitday.andresmakes.net
+          curl -fsS --max-time 15 "$url/health" | jq -e '.ok == true'
+          curl -fsS --max-time 15 "$url/" | grep -F Orbitday

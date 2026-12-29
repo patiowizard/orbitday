@@ -1,0 +1,6 @@
+repo = "patiowizard/orbitday"
+kind = "application"
+domain = "orbitday.andresmakes.net"
+port = 8080
+health = "/health"
+delivery = "artifact"

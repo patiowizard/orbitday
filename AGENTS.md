@@ -1,10 +1,10 @@
 # Orbitday
 
-## Current state · 24 December 2026
+## Current state · December 2026
 
 **Live at https://orbitday.andresmakes.net.** The owner approved implementation and release on 24 December 2026. This is a Svelte + Vite site with a TypeScript pixel renderer shared between Canvas and a Node.js/FFmpeg video endpoint. It runs as one container on Tommy behind HTTPS. See [PLAN.md](PLAN.md) for the agreed experience. Update and rollback steps live in the local Tommy project.
 
-**Live from `main` at `0c0f184`.** Images on Tommy keep their original tags. The local Tommy notes match them to these commits. Motion uses a local worker with one frame in flight. The owner confirmed smooth iPhone playback. Instagram Story imports from Photos look correct, while direct sharing on iPhone looks washed out. The live MP4 has consistent limited-range SDR Rec. 709 tags.
+**Release management.** The last manual release used `0c0f184`. Use the private Tommy release history and `tommy status` for current production. The site code is unchanged by the migration. Motion uses a local worker with one frame in flight. The owner confirmed smooth iPhone playback. Instagram Story imports from Photos look correct, while direct sharing on iPhone looks washed out. The live MP4 has consistent limited-range SDR Rec. 709 tags.
 
 **Deployed for phone testing.** Stats has a tapered Earth trail and centered leader dots. Both Suns use textured pixel art without rays. Native MP4 preparation starts on Motion. The owner tested `?fullrange` on an iPhone and it did not fix direct Instagram sharing, so it was removed. `?srgb` is the last planned attempt. It labels the same pixels with the sRGB transfer instead of Rec. 709. If that fails too, saving to Photos first is the answer. Verify the native sheet and Story colors on a physical iPhone before changing the default. Local type check, sprite check, 66 unit tests, build, six Chromium tests including MP4 and four targeted WebKit tests passed. Public PNG and MP4 exports passed for both URLs with a simulated share sheet. Tommy encoded the 15-second file in about 10 seconds. Instagram and the physical share sheet still need testing.
 
@@ -61,3 +61,4 @@ Keep the shared files free of user names, birth dates, controls and branding. Be
 - 2026-12-24 — Owner asked for half as many shooting stars, each lasting 50% longer, all falling from top left to bottom right behind every other element, as long colorful streaks with little white. They follow the frame's 9:16 diagonal, about 60° from horizontal.
 - 2026-12-24 — Deployed `0c0f184` with the owner's approval after CI, a private check on Tommy and public PNG and MP4 downloads. Roll back to `44cfd1b` if needed. Still to check on an iPhone: the sky behind Safari's address bar, the status bar blend, playback of the finale and `?srgb` shared directly to a Story.
 - 2026-12-25 — Owner approved making the repository public with everything merged into a single `main` branch. Republished with a cleaned history, so commit IDs differ from the image tags on Tommy. Keep test dates synthetic.
+- 2026-12-29 — Owner requested the first Tommy Deploy migration. Use the tested image from the main push workflow and the reviewed Unraid template. Preview with `tommy plan`, obtain the required approval, then verify public HTTPS, PNG, MP4 and the rollback image. A push alone never changes the running site.
